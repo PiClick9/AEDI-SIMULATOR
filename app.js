@@ -209,7 +209,7 @@ function displayInventory(rows, data) {
   articles = rows;
   inventory = data;
   $("#articles").hidden = $("#publisher-stats").hidden = $("#view-articles").hidden = !hasArticles;
-  $(".samples").hidden = $("#page-stats").hidden = hasArticles;
+  $(".samples").hidden = hasArticles;
   $("#inventory-note").hidden = hasArticles;
   if (hasArticles) {
     text("#article-count", number(rows.length));
@@ -217,13 +217,8 @@ function displayInventory(rows, data) {
     selectArticle(0);
   } else {
     text("#inventory-note", data.sample ?
-      "Sample data only. The image counts and ad examples below are illustrative." :
-      "No saved articles for this publisher. Image counts come from the submitted page. Ad examples use a sample image.");
-    text("#page-stats h3", data.sample ? "Sample pages" : "Public pages read");
-    text("#page-kind", data.sample ? "Illustrative data" : publisher.pathname === "/" ? "Homepage only" : "Single page");
-    text("#count", number(data.count));
-    text("#eligibility", data.count ? Math.round(data.eligible / data.count * 100) + "%" : "—");
-    text("#qualified", number(data.eligible) + " of " + number(data.count) + " images");
+      "This preview uses sample data." :
+      "No saved articles for this publisher. Ad examples use a sample image.");
   }
 }
 async function scan(mode) {
