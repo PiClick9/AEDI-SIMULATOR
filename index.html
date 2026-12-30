@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#030b34">
   <title>Revenue Scanner | AEDI-A</title>
-  <link rel="stylesheet" href="styles.css?v=2">
-  <script src="app.js?v=3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +25,7 @@
         <div class="copy">
           <p class="eyebrow"><img src="assets/dot.svg" alt="">AI-powered publisher monetization</p>
           <h1>Find the revenue<br>hidden in your <span>content.</span></h1>
-          <p class="intro">Discover the incremental revenue potential of your editorial images with AEDI-A's contextual AI.</p>
+          <p class="intro">Discover the incremental revenue potential of your editorial<br class="desktop-break"> images with AEDI-A's contextual AI.</p>
         </div>
         <form id="scan-form">
           <label for="website">Publisher website</label>
@@ -67,7 +67,7 @@
       </div>
       <ol class="steps" aria-live="polite">
         <li>Validate publisher address<span></span></li>
-        <li>Find publisher articles<span></span></li>
+        <li>Retrieve public HTML and image candidates<span></span></li>
         <li>Prepare contextual placement concept<span></span></li>
         <li>Calculate illustrative revenue<span></span></li>
       </ol>
@@ -118,10 +118,10 @@
       <section class="panel refine">
         <div class="between refine-heading">
           <h2>Refine the estimate</h2>
+          <button class="button secondary" id="reset" type="button">Reset assumptions</button>
           <p><strong id="live-annual"></strong> / year</p>
         </div>
         <div id="adjustments"></div>
-        <button class="button secondary" id="reset">Reset assumptions</button>
       </section>
     </div>
     <section class="panel articles" id="articles" hidden aria-labelledby="articles-title">
@@ -154,6 +154,14 @@
       </div>
       <div class="examples">
         <div class="example">
+          <h3>AI Secret Box</h3>
+          <article>
+            <p>THE LIFESTYLE JOURNAL</p>
+            <h4>The new era of everyday style</h4>
+            <div class="photo"><img src="assets/editorial.png" alt="A woman in a camel trench coat holding a leather handbag"></div>
+          </article>
+        </div>
+        <div class="example">
           <h3>AI Edge</h3>
           <article>
             <p>THE LIFESTYLE JOURNAL</p>
@@ -178,14 +186,6 @@
             </div>
           </article>
         </div>
-        <div class="example">
-          <h3>AI Secret Box</h3>
-          <article>
-            <p>THE LIFESTYLE JOURNAL</p>
-            <h4>The new era of everyday style</h4>
-            <div class="photo"><img src="assets/editorial.png" alt="A woman in a camel trench coat holding a leather handbag"></div>
-          </article>
-        </div>
       </div>
     </section>
     <section class="panel between cta">
@@ -202,7 +202,7 @@
       <ol class="instructions">
         <li>Enter a public publisher URL to retrieve image candidates.</li>
         <li>Adjust the traffic and monetization assumptions.</li>
-        <li>Review a contextual ad concept<br>and get a one-page PDF report<span class="mail-only" hidden> by email</span>.</li>
+        <li><span>Review a contextual ad concept<br>and get a one-page PDF report<span class="mail-only" hidden> by email</span>.</span></li>
       </ol>
       <p class="notice">Results are estimates based on assumptions.</p>
       <button class="button primary" data-close>Got it</button>
@@ -235,7 +235,6 @@
       <p id="confirmation" role="status"><span>Your one-page PDF is ready for</span><br><strong></strong>.</p>
       <div class="report-actions">
         <div class="fields">
-          <a class="button linkedin" href="https://www.linkedin.com/company/aisum-inc/" rel="noreferrer"><img src="assets/linkedin.png" width="28" height="24" alt="">Follow us on LinkedIn</a>
           <form id="resend" class="mail-only" hidden>
             <label for="recipient">Send to another email</label>
             <div class="input-row"><input id="recipient" name="email" type="email" placeholder="name@publisher.com" maxlength="160" required><button class="button secondary">Send</button></div>

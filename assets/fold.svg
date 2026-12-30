@@ -1,18 +1,18 @@
 <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="154" height="154" viewBox="0 0 154 154" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Peel fold" filter="url(#filter0_d_0_1874)">
-<path d="M112.44 0L113.88 24.48L126.84 44.64L147 63.36L3 144V109.44L112.44 0Z" fill="url(#paint0_linear_0_1874)"/>
+<g id="Peel fold" filter="url(#filter0_d_0_2434)">
+<path d="M112.44 0L113.88 24.48L126.84 44.64L147 63.36L3 144V109.44L112.44 0Z" fill="url(#paint0_linear_0_2434)"/>
 </g>
 <defs>
-<filter id="filter0_d_0_1874" x="0" y="0" width="154" height="154" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter0_d_0_2434" x="0" y="0" width="154" height="154" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
 <feOffset dx="2" dy="5"/>
 <feGaussianBlur stdDeviation="2.5"/>
 <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.33 0"/>
-<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_1874"/>
-<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_1874" result="shape"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_2434"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_2434" result="shape"/>
 </filter>
-<linearGradient id="paint0_linear_0_1874" x1="3" y1="7.17091" x2="147" y2="136.829" gradientUnits="userSpaceOnUse">
+<linearGradient id="paint0_linear_0_2434" x1="3" y1="7.17091" x2="147" y2="136.829" gradientUnits="userSpaceOnUse">
 <stop offset="0.23" stop-color="#B8BCBC"/>
 <stop offset="0.39" stop-color="#F9F9F9"/>
 <stop offset="0.5" stop-color="white"/>

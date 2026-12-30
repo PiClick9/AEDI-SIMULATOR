@@ -67,16 +67,7 @@ function showError(element, message = "") {
   element.textContent = message;
 }
 async function init() {
-  if (/^https?:$/.test(location.protocol)) {
-    text("#example", "Try " + exampleHost);
-    text("#guide .instructions li", "Enter a publisher website to find articles and compare ad formats.");
-    text("#home .notice p", "Only the domain is sent to AEDI. Revenue is estimated from assumptions.");
-  }
-  if (pagesDemo) {
-    text("#report-form > p", "Create a one-page PDF of your estimate. Your details stay in this browser.");
-    return;
-  }
-  if (!/^https?:$/.test(location.protocol)) return;
+  if (pagesDemo || !/^https?:$/.test(location.protocol)) return;
   try {
     const response = await fetch("./api/config", {cache: "no-store"});
     if (response.ok) capabilities = await response.json();
@@ -204,13 +195,13 @@ function clearArticles() {
   atImage = false;
   for (const pane of previewPanes) pane.replaceChildren();
 }
-function displayInventory(rows, data) {
+function displayInventory(rows, data, isExample) {
   const hasArticles = rows.length > 0;
   articles = rows;
   inventory = data;
   $("#articles").hidden = $("#view-articles").hidden = !hasArticles;
   $(".samples").hidden = hasArticles;
-  $("#inventory-note").hidden = hasArticles;
+  $("#inventory-note").hidden = hasArticles || (data.sample && isExample);
   if (hasArticles) {
     selectArticle(0);
   } else {
@@ -241,7 +232,7 @@ async function scan(mode) {
       throw new Error("Live scans need the Revenue Scanner server. Start server.py and open the displayed address, or try the example below.");
     }
     $$(".domain").forEach(el => { el.textContent = publisher.hostname; });
-    $(".steps li:nth-child(2)").firstChild.textContent = useSample ? "Load sample inventory" : "Find publisher articles";
+    $(".steps li:nth-child(2)").firstChild.textContent = useSample ? "Load sample inventory" : "Retrieve public HTML and image candidates";
     progress(1);
     screen("scanning");
     const [rows] = await Promise.all([
@@ -252,7 +243,6 @@ async function scan(mode) {
     if (rows.length) data = {articles: rows.length};
     else if (useSample) data = {sample: true, count: 24, eligible: 18};
     else if (capabilities.scan) {
-      $(".steps li:nth-child(2)").firstChild.textContent = "Retrieve public HTML and image candidates";
       data = await request("scan", {url: publisher.href}, signal).then(res => res.json());
     } else {
       throw new Error("No saved articles for " + publisher.hostname + ". Try nytimes.com or vogue.com.");
@@ -261,7 +251,7 @@ async function scan(mode) {
     progress(2);
     await wait(240);
     if (signal.aborted) return;
-    displayInventory(rows, data);
+    displayInventory(rows, data, mode === "example");
     configureMonthlyViews(rows);
     resetAssumptions();
     progress(3);
@@ -301,6 +291,8 @@ const assumptions = [
   {key: "eligible", label: "Eligible page views", start: 60, max: 100, step: 1, suffix: "%", end: "100%"},
   {key: "fill", label: "Estimated fill rate", start: 70, max: 100, step: 1, suffix: "%", end: "100%"}
 ];
+// Each exported slider shows a specific position. Other values use the live range control.
+const sliderArtworkPercent = {cpm: 12.5, views: 5, eligible: 60, fill: 80};
 const values = {};
 function configureMonthlyViews(rows) {
   const views = assumptions.find(item => item.key === "views");
@@ -340,11 +332,12 @@ function setValue(item, value, typing = false) {
   value = key === "cpm" ? Math.round(value * 100) / 100 : Math.round(value);
   values[key] = value;
   range.value = value;
-  range.parentElement.classList.toggle("initial", key === "eligible" && value === item.start);
+  const percent = value / max * 100;
+  range.parentElement.classList.toggle("matches-artwork", percent === sliderArtworkPercent[key]);
   const formatted = key === "cpm" ? value.toFixed(2) : number(value);
   if (!typing) input.value = formatted;
   range.setAttribute("aria-valuetext", (item.prefix || "") + formatted + (item.suffix || ""));
-  range.parentElement.style.setProperty("--value", (value / max * 100) + "%");
+  range.parentElement.style.setProperty("--value", percent + "%");
 }
 for (const item of assumptions) {
   const {key, label, max, step, prefix = "", suffix = "", end} = item;
@@ -361,7 +354,7 @@ for (const item of assumptions) {
   const input = item.input = row.querySelector("input[type=text]");
   const range = item.range = row.querySelector("input[type=range]");
   item.scale = row.querySelector(".scale span:last-child");
-  if (key === "eligible") range.parentElement.style.setProperty("--original", "url('assets/eligible.svg')");
+  range.parentElement.style.setProperty("--original", "url('assets/" + key + ".svg')");
   range.oninput = () => {
     let next = Number(range.value);
     if (key === "views" && Math.abs(next - values.views) > 1) next = Math.round(next / 100000) * 100000;

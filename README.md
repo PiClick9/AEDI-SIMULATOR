@@ -6,7 +6,7 @@
 
 ## GitHub Pages
 
-매체 주소를 입력하거나 **Try nytimes.com**을 선택합니다. **View articles**를 누르면 왼쪽에 **AI Edge**, 오른쪽에 **AI Secret Box**가 나란히 표시됩니다. 화살표를 누르면 두 칸의 기사가 함께 바뀝니다. **Jump to image**로 두 칸의 대표 이미지로 이동할 수 있습니다. 보고서에 입력한 정보는 브라우저 안에서만 사용되며 인쇄 창에서 PDF로 저장할 수 있습니다.
+매체 주소를 입력하거나 **Try an example website**로 nytimes.com을 조회합니다. **View articles**를 누르면 왼쪽에 **AI Edge**, 오른쪽에 **AI Secret Box**가 나란히 표시됩니다. 화살표를 누르면 두 칸의 기사가 함께 바뀝니다. **Jump to image**로 두 칸의 대표 이미지로 이동할 수 있습니다. 보고서에 입력한 정보는 브라우저 안에서만 사용되며 인쇄 창에서 PDF로 저장할 수 있습니다.
 
 `main`에 푸시하면 GitHub Actions가 HTML, CSS, JavaScript, 정적 리소스만 GitHub Pages에 배포합니다. 저장된 기사 조회는 GitHub Pages에서 직접 동작합니다. 실시간 HTML 분석, 서버 PDF 생성, 이메일 발송에는 별도 Python 서버가 필요합니다.
 
