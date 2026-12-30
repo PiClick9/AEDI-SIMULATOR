@@ -208,12 +208,10 @@ function displayInventory(rows, data) {
   const hasArticles = rows.length > 0;
   articles = rows;
   inventory = data;
-  $("#articles").hidden = $("#publisher-stats").hidden = $("#view-articles").hidden = !hasArticles;
+  $("#articles").hidden = $("#view-articles").hidden = !hasArticles;
   $(".samples").hidden = hasArticles;
   $("#inventory-note").hidden = hasArticles;
   if (hasArticles) {
-    text("#article-count", number(rows.length));
-    text("#preview-count", number(rows.length * 2));
     selectArticle(0);
   } else {
     text("#inventory-note", data.sample ?
