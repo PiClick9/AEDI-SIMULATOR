@@ -1,0 +1,344 @@
+"use strict";
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const text = (selector, value) => { $(selector).textContent = value; };
+const number = n => n.toLocaleString("en-US", {maximumFractionDigits: 2});
+const dollars = n => "$" + number(Math.round(n));
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const video = $(".ct-video");
+const website = $("#website");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const pagesDemo = document.documentElement.hasAttribute("data-demo");
+let manualPause = motion.matches;
+let task, inventory, publisher, reportURL;
+let capabilities = {scan: false, pdf: false, mail: false};
+
+function updatePreview() {
+  if (manualPause || $("#home").hidden || document.hidden || $("dialog[open]")) {
+    video.pause();
+  } else {
+    video.play().catch(() => { if (video.paused) showPlayButton(); });
+  }
+}
+function showPlayButton() {
+  $(".play").hidden = !video.paused || video.error;
+  $("#preview").setAttribute("aria-label", video.paused ? "Play ad preview" : "Pause ad preview");
+}
+video.addEventListener("playing", showPlayButton);
+video.addEventListener("pause", showPlayButton);
+$("#preview").onclick = () => { manualPause = !video.paused; updatePreview(); };
+document.addEventListener("visibilitychange", updatePreview);
+motion.addEventListener("change", () => { manualPause = motion.matches; updatePreview(); });
+updatePreview();
+
+function openDialog(id) {
+  const dialog = document.getElementById(id);
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  updatePreview();
+}
+for (const button of $$("[data-open]")) button.onclick = () => openDialog(button.dataset.open);
+for (const button of $$("[data-close]")) button.onclick = () => button.closest("dialog").close();
+for (const dialog of $$("dialog")) {
+  dialog.addEventListener("close", updatePreview);
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  };
+}
+
+function screen(id) {
+  for (const section of $$(".screen")) section.hidden = section.id !== id;
+  window.scrollTo(0, 0);
+  if (id !== "home") $("#" + id + " h1").focus({preventScroll: true});
+  updatePreview();
+}
+function showError(element, message = "") {
+  element.hidden = !message;
+  element.textContent = message;
+}
+async function init() {
+  if (pagesDemo) {
+    text("#scan-form .primary", "Preview revenue potential");
+    text("#home .notice p", "Illustrative demo. Uses sample data. Your website won’t be scanned.");
+    text("#guide .instructions li", "Enter a publisher URL to preview an estimate using sample data.");
+    $(".steps li:nth-child(2)").firstChild.textContent = "Load sample image inventory";
+    text(".stats h3", "Sample pages");
+    text("#another", "Preview another website");
+    text("#report-form > p", "Create a one-page PDF of your estimate. Your details stay in this browser.");
+    return;
+  }
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const response = await fetch("./api/config", {cache: "no-store"});
+    if (response.ok) capabilities = await response.json();
+  } catch { /* The static preview still supports the example and print dialog. */ }
+  if (capabilities.mail) {
+    $$(".mail-only").forEach(el => { el.hidden = false; });
+    text("#create-report", "Email my report");
+    text("#ready-title", "Your report is on its way");
+    $("#download").hidden = true;
+  } else if (capabilities.pdf) {
+    text("#download", "Download PDF");
+  }
+}
+const configured = init();
+async function request(path, body, signal) {
+  const response = await fetch("./api/" + path, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body), signal
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "The service is unavailable. Please try again.");
+  }
+  return response;
+}
+
+function progress(step) {
+  text("#percent", step * 25 + "%");
+  $(".progress").style.setProperty("--progress", step * 25 + "%");
+  $(".progress").setAttribute("aria-valuenow", step * 25);
+  $$(".progress i").forEach((point, index) => point.classList.toggle("done", index < step));
+  $$(".steps li").forEach((item, index) => {
+    item.className = index < step ? "complete" : index === step ? "current" : "";
+    item.querySelector("span").textContent = index < step ? "Complete" : index === step ? "In progress" : "Waiting";
+  });
+}
+
+function readPublisher(raw) {
+  const url = new URL(raw.includes("://") ? raw : "https://" + raw);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      !url.hostname.includes(".") || url.port) throw new Error();
+  url.hash = "";
+  return url;
+}
+async function scan(sample) {
+  if (task) return;
+  const useSample = sample || pagesDemo;
+  showError($("#scan-error"));
+  try { publisher = readPublisher(sample ? "https://example.com" : website.value.trim()); }
+  catch {
+    showError($("#scan-error"), "Enter a public website address, such as https://publisher.com.");
+    website.focus();
+    return;
+  }
+  task = new AbortController();
+  const {signal} = task;
+  try {
+    await configured;
+    if (signal.aborted) return;
+    if (!useSample && !capabilities.scan) {
+      throw new Error("Live scans need the Revenue Scanner server. Start server.py and open the displayed address, or try the example below.");
+    }
+    $$(".domain").forEach(el => { el.textContent = publisher.hostname; });
+    progress(1);
+    screen("scanning");
+    const [data] = await Promise.all([
+      useSample ? {count: 24, eligible: 18} :
+        request("scan", {url: publisher.href}, signal).then(res => res.json()),
+      wait(useSample ? 850 : 350)
+    ]);
+    if (signal.aborted) return;
+    inventory = data;
+    progress(2);
+    await wait(useSample ? 570 : 240);
+    if (signal.aborted) return;
+    text("#page-kind", pagesDemo ? "Illustrative data" : publisher.pathname === "/" ? "Homepage only" : "Single page");
+    text("#count", number(data.count));
+    text("#eligibility", data.count ? Math.round(data.eligible / data.count * 100) + "%" : "—");
+    text("#qualified", number(data.eligible) + " of " + number(data.count) + " images");
+    resetAssumptions();
+    progress(3);
+    await wait(useSample ? 520 : 240);
+    if (signal.aborted) return;
+    progress(4);
+    await wait(250);
+    if (!signal.aborted) screen("results");
+  } catch (error) {
+    if (!signal.aborted) {
+      screen("home");
+      showError($("#scan-error"), error.message);
+    }
+  } finally {
+    if (task?.signal === signal) task = null;
+  }
+}
+$("#scan-form").onsubmit = event => { event.preventDefault(); scan(false); };
+website.oninput = () => showError($("#scan-error"));
+$("#example").onclick = () => scan(true);
+$("#cancel").onclick = () => { task?.abort(); task = null; screen("home"); };
+$("#another").onclick = () => {
+  website.value = "";
+  $("#report-form").reset();
+  $("#resend").reset();
+  if (reportURL) URL.revokeObjectURL(reportURL);
+  $("#print-sheet").replaceChildren();
+  screen("home");
+};
+
+const assumptions = [
+  {key: "cpm", label: "Net publisher CPM", start: 2.5, max: 20, step: 0.01, prefix: "$", end: "$20"},
+  {key: "views", label: "Monthly page views", start: 5000000, max: 100000000, step: 1, end: "100M"},
+  {key: "eligible", label: "Eligible page views", start: 60, max: 100, step: 1, suffix: "%", end: "100%"},
+  {key: "fill", label: "Estimated fill rate", start: 80, max: 100, step: 1, suffix: "%", end: "100%"}
+];
+const values = {};
+function calculate() {
+  const {cpm, views, eligible, fill} = values;
+  const filled = views * eligible * fill / 10000;
+  const monthly = filled * cpm / 1000;
+  return {filled, monthly, annual: monthly * 12};
+}
+function renderEstimate() {
+  const {annual, monthly, filled} = calculate();
+  text("#annual", dollars(annual));
+  text("#live-annual", dollars(annual));
+  text("#monthly", dollars(monthly));
+  text("#low", dollars(annual * 0.7));
+  text("#base", dollars(annual));
+  text("#high", dollars(annual * 1.3));
+  text("#filled", number(Math.round(filled)));
+  const share = values.eligible * values.fill / 100;
+  $(".distribution i").style.width = share + "%";
+  $(".distribution i + i").style.width = (values.eligible - share) + "%";
+  $(".distribution").setAttribute("aria-label", number(share) + "% filled, " +
+    number(values.eligible - share) + "% eligible and unfilled, " + (100 - values.eligible) + "% other page views");
+}
+function setValue(item, value, typing = false) {
+  const {range, input, key, max} = item;
+  value = Math.min(max, Math.max(0, value));
+  value = key === "cpm" ? Math.round(value * 100) / 100 : Math.round(value);
+  values[key] = value;
+  range.value = value;
+  range.parentElement.classList.toggle("initial", value === item.start);
+  const formatted = key === "cpm" ? value.toFixed(2) : number(value);
+  if (!typing) input.value = formatted;
+  range.setAttribute("aria-valuetext", (item.prefix || "") + formatted + (item.suffix || ""));
+  range.parentElement.style.setProperty("--value", (value / max * 100) + "%");
+}
+for (const item of assumptions) {
+  const {key, label, max, step, prefix = "", suffix = "", end} = item;
+  const row = document.createElement("div");
+  row.className = "setting";
+  row.innerHTML = `
+    <div class="setting-title">
+      <label for="${key}">${label}</label>
+      <div class="field-value">${prefix}<input type="text" id="${key}" inputmode="${step < 1 ? "decimal" : "numeric"}" maxlength="14" autocomplete="off">${suffix}</div>
+    </div>
+    <div class="slider"><input type="range" min="0" max="${max}" step="${step}" aria-label="${label}"></div>
+    <div class="scale"><span>${prefix}0${suffix}</span><span>${end}</span></div>`;
+  $("#adjustments").append(row);
+  const input = item.input = row.querySelector("input[type=text]");
+  const range = item.range = row.querySelector("input[type=range]");
+  range.parentElement.style.setProperty("--original", "url('assets/" + key + ".svg')");
+  range.oninput = () => {
+    let next = Number(range.value);
+    if (key === "views") next = Math.round(next / 100000) * 100000;
+    setValue(item, next);
+    renderEstimate();
+  };
+  if (key === "views") range.step = "100000";
+  input.onfocus = () => { input.value = String(values[key]); input.select(); };
+  input.oninput = () => {
+    const raw = input.value.replace(/[$,%\s]/g, "");
+    if (!/^\d*\.?\d*$/.test(raw) || !Number.isFinite(Number(raw))) return;
+    setValue(item, Number(raw), true);
+    renderEstimate();
+  };
+  input.onblur = () => setValue(item, values[key]);
+  input.onkeydown = e => { if (e.key === "Enter") input.blur(); };
+}
+function resetAssumptions() {
+  assumptions.forEach(item => setValue(item, item.start));
+  renderEstimate();
+}
+$("#reset").onclick = resetAssumptions;
+
+function printSheet(contact) {
+  const sheet = $("#print-sheet");
+  sheet.replaceChildren();
+  const add = (tag, value) => {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    sheet.append(el);
+    return el;
+  };
+  const {annual, monthly, filled} = calculate();
+  add("h3", "AEDI-A    /    REVENUE SCANNER");
+  add("h1", publisher.hostname);
+  add("p", [contact.name, contact.company, contact.email].join("   ·   "));
+  add("h2", "Potential incremental annual revenue");
+  add("strong", dollars(annual));
+  add("p", dollars(monthly) + " per month at " + number(Math.round(filled)) + " filled impressions");
+  add("h2", "Annual scenarios");
+  add("p", "Conservative     " + dollars(annual * .7) + "     /     Base     " + dollars(annual) + "     /     Upside     " + dollars(annual * 1.3));
+  add("h2", "Assumptions");
+  for (const item of assumptions) {
+    const line = add("div", item.label);
+    const value = document.createElement("strong");
+    value.textContent = item.range.getAttribute("aria-valuetext");
+    line.append(value);
+  }
+  add("h2", pagesDemo ? "Sample image inventory" : "Image inventory");
+  add("p", (pagesDemo ? "1 sample page" : "1 public page") + "    ·    " + inventory.count + " candidates    ·    " + inventory.eligible + " potentially eligible images");
+  add("small", "Illustrative estimate based on the assumptions above. Annual scenarios use 70%, 100%, and 130% of the base rate. This is not a forecast or a guaranteed return.");
+}
+let report;
+async function prepareReport(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button");
+  const alert = form.querySelector(".error");
+  const details = Object.fromEntries(new FormData(form));
+  const data = form.id === "resend" ? {...report, email: details.email} :
+    {...details, domain: publisher.hostname, inventory, values: {...values}};
+  if (Object.values(details).some(value => !value.trim())) {
+    showError(alert, "Please complete all fields.");
+    return;
+  }
+  showError(alert);
+  button.disabled = true;
+  try {
+    if (capabilities.pdf) {
+      const response = await request("report", data);
+      if (!capabilities.mail) {
+        if (reportURL) URL.revokeObjectURL(reportURL);
+        reportURL = URL.createObjectURL(await response.blob());
+      }
+    } else {
+      printSheet(details);
+    }
+    report = data;
+    const confirmation = $("#confirmation");
+    confirmation.textContent = capabilities.mail ? "We sent your one-page PDF to " : "Your one-page PDF is ready for ";
+    const name = document.createElement("strong");
+    name.textContent = capabilities.mail ? data.email : data.name;
+    confirmation.append(name, ".");
+    if (form.id === "report-form" && $("#report").open) {
+      $("#report").close();
+      openDialog("ready");
+    }
+    $("#resend").reset();
+  } catch (error) {
+    showError(alert, error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+$("#report-form").onsubmit = prepareReport;
+$("#resend").onsubmit = prepareReport;
+$("#download").onclick = () => {
+  if (!reportURL) {
+    window.print();
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = reportURL;
+  link.download = "AEDI-A-revenue-report.pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+};

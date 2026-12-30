@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#030b34">
+  <title>Revenue Scanner | AEDI-A</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./index.html" aria-label="AEDI-A Revenue Scanner home">
+        <img src="assets/aedi-a.svg" alt="AEDI-A" width="140" height="36">
+        <span>REVENUE SCANNER</span>
+      </a>
+      <button class="guide-link" data-open="guide">How it works</button>
+    </div>
+  </header>
+
+  <main id="home" class="wrap screen">
+    <div class="hero">
+      <div class="pitch">
+        <div class="copy">
+          <p class="eyebrow"><img src="assets/dot.svg" alt="">AI-powered publisher monetization</p>
+          <h1>Find the revenue<br>hidden in your <span>content.</span></h1>
+          <p class="intro">Discover the incremental revenue potential of your editorial images with AEDI-A's contextual AI.</p>
+        </div>
+        <form id="scan-form">
+          <label for="website">Publisher website</label>
+          <div class="input-row">
+            <input id="website" name="website" inputmode="url" placeholder="https://yourwebsite.com" autocomplete="url" autocapitalize="off" spellcheck="false" required maxlength="2048" aria-describedby="scan-error">
+            <button class="button primary">Scan revenue potential</button>
+          </div>
+          <button class="text-button" id="example" type="button">Try an example website</button>
+          <p id="scan-error" class="error" role="alert" hidden></p>
+        </form>
+        <div class="notice"><img src="assets/info.svg" alt=""><p><strong>Illustrative demo.</strong> Results are estimates.</p></div>
+      </div>
+      <button class="phone" id="preview" type="button" aria-label="Pause ad preview">
+        <video class="ct-video" poster="assets/phone-poster.png" autoplay muted loop playsinline preload="auto" aria-label="A contextual shopping ad on a fashion article">
+          <source src="assets/BaseballTransparent_1.mp4" type="video/mp4">
+        </video>
+        <span class="play" hidden aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="features">
+      <div><span><img src="assets/inventory.svg" alt=""></span><div><h2>Detect image inventory</h2><p>Identify opportunities inside editorial content.</p></div></div>
+      <div><span><img src="assets/context.svg" alt=""></span><div><h2>Understand context</h2><p>Connect visual signals with relevant ads.</p></div></div>
+      <div><span><img src="assets/estimate.svg" alt=""></span><div><h2>Estimate incremental revenue</h2><p>Explore the value of new ad impressions.</p></div></div>
+    </div>
+  </main>
+
+  <main id="scanning" class="wrap screen" hidden>
+    <section class="panel scan-panel">
+      <div>
+        <h1 tabindex="-1">Discovering revenue opportunities</h1>
+        <p class="domain muted"></p>
+      </div>
+      <div>
+        <div class="progress-label"><span>Preview progress</span><strong id="percent">25%</strong></div>
+        <div class="progress" role="progressbar" aria-label="Preview progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25">
+          <i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+      <ol class="steps" aria-live="polite">
+        <li>Validate publisher address<span></span></li>
+        <li>Retrieve public HTML and image candidates<span></span></li>
+        <li>Prepare contextual placement concept<span></span></li>
+        <li>Calculate illustrative revenue<span></span></li>
+      </ol>
+      <button class="button secondary" id="cancel">Cancel scan</button>
+    </section>
+  </main>
+
+  <main id="results" class="wrap screen" hidden>
+    <div class="between result-heading">
+      <h1 class="domain" tabindex="-1"></h1>
+      <button class="button secondary" id="another">Scan another website</button>
+    </div>
+    <div class="estimate">
+      <div class="overview">
+        <section class="panel revenue">
+          <div class="between">
+            <div class="total">
+              <h2>Potential incremental annual revenue</h2>
+              <output id="annual">$72,000</output>
+              <p><strong id="monthly">$6,000</strong> / month</p>
+            </div>
+            <span class="badge">Illustrative estimate</span>
+          </div>
+          <div class="scenarios">
+            <div><span>Conservative</span><strong id="low"></strong></div>
+            <div><span>Base scenario</span><strong id="base"></strong></div>
+            <div><span>Upside</span><strong id="high"></strong></div>
+          </div>
+          <p>Annual scenarios use 70%, 100%, and 130% of the base rate. Not a forecast or guaranteed return.</p>
+        </section>
+        <div class="stats">
+          <div class="panel"><h3>Public pages read</h3><strong>1</strong><p id="page-kind">Homepage only</p></div>
+          <div class="panel"><h3>Image candidates found</h3><strong id="count"></strong><p>On this page</p></div>
+          <div class="panel"><h3>AEDI eligibility</h3><strong id="eligibility"></strong><p id="qualified"></p></div>
+        </div>
+        <section class="panel opportunity">
+          <div class="between">
+            <h2>Monthly ad opportunity</h2>
+            <p><strong id="filled"></strong>filled impressions</p>
+          </div>
+          <div class="distribution" role="img"><i></i><i></i></div>
+          <div class="legend">
+            <span><img src="assets/dot.svg" alt="">Filled opportunity</span>
+            <span><img src="assets/unfilled.svg" alt="">Eligible, unfilled</span>
+            <span><img src="assets/other.svg" alt="">Other page views</span>
+          </div>
+        </section>
+      </div>
+      <section class="panel refine">
+        <div class="between refine-heading">
+          <h2>Refine the estimate</h2>
+          <p><strong id="live-annual"></strong> / year</p>
+        </div>
+        <div id="adjustments"></div>
+        <button class="button secondary" id="reset">Reset assumptions</button>
+      </section>
+    </div>
+    <section class="panel samples">
+      <div class="between">
+        <h2>Our AI analyzes your content and matches the right ads</h2>
+        <span class="badge">Sample image</span>
+      </div>
+      <div class="examples">
+        <div class="example">
+          <h3>AI Secret Box</h3>
+          <article>
+            <p>THE LIFESTYLE JOURNAL</p>
+            <h4>The new era of everyday style</h4>
+            <div class="photo"><img src="assets/editorial.png" alt="A woman in a camel trench coat holding a leather handbag"></div>
+          </article>
+        </div>
+        <div class="example">
+          <h3>AI Edge</h3>
+          <article>
+            <p>THE LIFESTYLE JOURNAL</p>
+            <h4>The new era of everyday style</h4>
+            <div class="photo">
+              <img src="assets/editorial.png" alt="The same editorial image with an ad in the upper left">
+              <button class="peel" data-open="product" aria-label="Open AEDI-A sample product">
+                <svg class="product-mask" viewBox="0 0 144 144" aria-hidden="true">
+                  <defs>
+                    <mask id="corner" maskUnits="userSpaceOnUse" x="0" y="0" width="144" height="144">
+                      <image href="assets/ad.svg" width="109.44" height="109.44"/>
+                    </mask>
+                  </defs>
+                  <g mask="url(#corner)">
+                    <rect width="144" height="144" fill="#f5f5f5"/>
+                    <image href="assets/glasses.png" y="-6.15" width="158.4" height="297.79"/>
+                  </g>
+                </svg>
+                <img class="fold" src="assets/fold.svg" alt="">
+                <span class="ad-mark">Ad</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="panel between cta">
+      <div><h2>Make the opportunity measurable.</h2><p>Take this illustrative estimate into a real AEDI-A pilot.</p></div>
+      <button class="button primary" data-open="report">Generate revenue report</button>
+    </section>
+  </main>
+
+  <footer><p>Powered by <strong>AISUM</strong> - AEDI-A</p></footer>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-title"><h2 id="guide-title">From content to incremental revenue</h2><button class="close" aria-label="Close" data-close></button></div>
+    <div class="dialog-body">
+      <ol class="instructions">
+        <li>Enter a public publisher URL to retrieve image candidates.</li>
+        <li>Adjust the traffic and monetization assumptions.</li>
+        <li>Review a contextual ad concept<br>and get a one-page PDF report<span class="mail-only" hidden> by email</span>.</li>
+      </ol>
+      <p class="notice">Results are estimates based on assumptions.</p>
+      <button class="button primary" data-close>Got it</button>
+    </div>
+  </dialog>
+  <dialog id="product" aria-labelledby="product-title">
+    <div class="dialog-title"><h2 id="product-title">AI Edge</h2><button class="close" aria-label="Close" data-close></button></div>
+    <div class="dialog-body"><img class="product-image" src="assets/glasses.png" alt="Sample eyewear advertisement"><button class="button secondary" data-close>Close</button></div>
+  </dialog>
+  <dialog id="report" aria-labelledby="report-title">
+    <div class="dialog-title"><h2 id="report-title">Prepare your revenue report</h2><button class="close" aria-label="Close" data-close></button></div>
+    <form class="dialog-body" id="report-form">
+      <p>Create a one-page executive PDF with the exact assumptions<br class="desktop-break"> and projected revenue from this session.</p>
+      <div class="fields">
+        <label>Full name<input name="name" autocomplete="name" placeholder="Your name" maxlength="70" required></label>
+        <label>Business email<input name="email" autocomplete="email" type="email" placeholder="name@publisher.com" maxlength="160" required></label>
+        <label>Company<input name="company" autocomplete="organization" placeholder="Publisher name" maxlength="90" required></label>
+      </div>
+      <p role="alert" class="error" hidden></p>
+      <button class="button primary" id="create-report">Prepare PDF report</button>
+    </form>
+  </dialog>
+  <dialog id="ready" aria-labelledby="ready-title">
+    <div class="dialog-title"><h2 id="ready-title">Your report is ready</h2><button class="close" aria-label="Close" data-close></button></div>
+    <div class="dialog-body">
+      <p id="confirmation"></p>
+      <form id="resend" class="mail-only" hidden>
+        <label for="recipient">Send to another email</label>
+        <div class="input-row"><input id="recipient" name="email" type="email" placeholder="name@publisher.com" maxlength="160" required><button class="button secondary">Send</button></div>
+        <p role="alert" class="error" hidden></p>
+      </form>
+      <button class="button primary" id="download">Save as PDF</button>
+      <div class="fields">
+        <a class="button linkedin" href="https://www.linkedin.com/company/aisum-inc/" target="_blank" rel="noopener noreferrer"><img src="assets/linkedin.png" width="28" height="24" alt="">Follow us on LinkedIn</a>
+        <button class="button secondary" data-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+  <section id="print-sheet" hidden></section>
+</body>
+</html>

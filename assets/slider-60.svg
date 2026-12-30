@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="409" height="16" viewBox="0 0 409 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Slider">
+<path id="Fill" d="M0 8C0 5.79086 1.79086 4 4 4H236V12H4.00001C1.79087 12 0 10.2091 0 8V8Z" fill="#5297FF"/>
+<circle id="Thumb" cx="244" cy="8" r="8" fill="white"/>
+<path id="Track" opacity="0.2" d="M252 4H405C407.209 4 409 5.79086 409 8V8C409 10.2091 407.209 12 405 12H252V4Z" fill="#5297FF"/>
+</g>
+</svg>
