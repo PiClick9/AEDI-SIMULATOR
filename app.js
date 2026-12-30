@@ -12,8 +12,11 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const pagesDemo = document.documentElement.hasAttribute("data-demo");
 const publisherEndpoint = pagesDemo ? "https://scan-api.aedi.ai/api/publishers" : "./api/publishers";
 const exampleHost = "nytimes.com";
+const defaultMonthlyViews = 5_000_000;
+const previewPanes = $$("#article-preview .preview-pane");
 let articles = [];
 let currentArticle = 0;
+let atImage = false;
 let manualPause = motion.matches;
 let task, inventory, publisher, reportURL;
 let capabilities = {scan: false, pdf: false, mail: false};
@@ -122,7 +125,7 @@ function readPublisher(raw) {
   return url;
 }
 
-// Only embed complete sets of archived publisher pages. Links come from a remote API.
+// Only embed the two ad versions from the trusted publisher archive.
 function validVersion(value) {
   if (typeof value !== "string") return false;
   try {
@@ -149,9 +152,9 @@ async function publisherArticles(host, signal) {
     if (!response.ok) throw new Error("The publisher service is unavailable. Please try again.");
     const raw = await response.json();
     if (!Array.isArray(raw)) throw new Error("The publisher service returned an unexpected response.");
-    const valid = raw.filter(row => row && [row.original, row.edge, row.secret].every(validVersion));
+    const valid = raw.filter(row => row && validVersion(row.edge) && validVersion(row.secret));
     if (raw.length && !valid.length) throw new Error("No complete article previews are available for this publisher.");
-    return [...new Map(valid.map(row => [row.original, row])).values()];
+    return [...new Map(valid.map(row => [row.edge, row])).values()];
   } catch (error) {
     if (controller.signal.aborted) throw new Error("The publisher lookup timed out. Please try again.");
     if (error instanceof TypeError || error instanceof SyntaxError) {
@@ -165,32 +168,31 @@ async function publisherArticles(host, signal) {
 }
 function selectArticle(index) {
   currentArticle = (index + articles.length) % articles.length;
-  const item = articles[currentArticle];
   const position = "Article " + (currentArticle + 1) + " of " + articles.length;
   text("#article-position", position);
   $("#previous").hidden = $("#next").hidden = articles.length === 1;
-  for (const link of $$(".article-links a")) link.href = item[link.dataset.version];
-
-  showOriginal(false);
+  showPreviews();
 }
-function showOriginal(atImage) {
-  // The ad SDK needs its own top-level window. Keep the inline original script-free.
-  const container = $("#article-preview");
-  const frame = document.createElement("iframe");
-  const original = new URL(articles[currentArticle].original);
-  if (atImage) original.hash = "publisher-image";
+function showPreviews() {
   text("#jump-image", atImage ? "Back to article top" : "Jump to image");
-  frame.title = publisher.hostname + " — " + $("#article-position").textContent;
-  frame.setAttribute("sandbox", "");
-  frame.referrerPolicy = "no-referrer";
-  container.setAttribute("aria-busy", "true");
-  frame.onload = () => {
-    if (frame.isConnected) container.setAttribute("aria-busy", "false");
-  };
-  frame.src = original.href;
-  container.replaceChildren(frame);
+  for (const pane of previewPanes) {
+    const version = pane.dataset.version;
+    const url = new URL(articles[currentArticle][version]);
+    if (atImage) url.hash = "publisher-image";
+    const frame = document.createElement("iframe");
+    frame.title = [pane.previousElementSibling.textContent, publisher.hostname, $("#article-position").textContent].join(" — ");
+    // Keep the archive on its own origin and deny popups and top navigation.
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    frame.referrerPolicy = "no-referrer";
+    pane.setAttribute("aria-busy", "true");
+    frame.onload = () => {
+      if (frame.isConnected) pane.setAttribute("aria-busy", "false");
+    };
+    frame.src = url.href;
+    pane.replaceChildren(frame);
+  }
 }
-$("#jump-image").onclick = () => showOriginal(!$("#article-preview iframe").src.endsWith("#publisher-image"));
+$("#jump-image").onclick = () => { atImage = !atImage; showPreviews(); };
 $("#previous").onclick = () => selectArticle(currentArticle - 1);
 $("#next").onclick = () => selectArticle(currentArticle + 1);
 $("#view-articles").onclick = () => {
@@ -199,8 +201,8 @@ $("#view-articles").onclick = () => {
 };
 function clearArticles() {
   articles = [];
-  $("#article-preview").replaceChildren();
-  for (const link of $$(".article-links a")) link.removeAttribute("href");
+  atImage = false;
+  for (const pane of previewPanes) pane.replaceChildren();
 }
 function displayInventory(rows, data) {
   const hasArticles = rows.length > 0;
@@ -267,6 +269,7 @@ async function scan(mode) {
     await wait(240);
     if (signal.aborted) return;
     displayInventory(rows, data);
+    configureMonthlyViews(rows);
     resetAssumptions();
     progress(3);
     await wait(240);
@@ -301,11 +304,22 @@ $("#another").onclick = () => {
 
 const assumptions = [
   {key: "cpm", label: "Net publisher CPM", start: 2.5, max: 20, step: 0.01, prefix: "$", end: "$20"},
-  {key: "views", label: "Monthly page views", start: 5000000, max: 100000000, step: 1, end: "100M"},
+  {key: "views", label: "Monthly page views", start: defaultMonthlyViews, max: 100_000_000, step: 1, end: "100M"},
   {key: "eligible", label: "Eligible page views", start: 60, max: 100, step: 1, suffix: "%", end: "100%"},
-  {key: "fill", label: "Estimated fill rate", start: 80, max: 100, step: 1, suffix: "%", end: "100%"}
+  {key: "fill", label: "Estimated fill rate", start: 70, max: 100, step: 1, suffix: "%", end: "100%"}
 ];
 const values = {};
+function configureMonthlyViews(rows) {
+  const views = assumptions.find(item => item.key === "views");
+  // This is one publisher-wide figure, even when repeated on several articles.
+  const supplied = rows.map(row => row.monthly_page_view)
+    .find(value => Number.isSafeInteger(value) && value >= 0);
+  views.start = supplied ?? defaultMonthlyViews;
+  views.max = 100_000_000;
+  while (views.max < views.start) views.max = Math.min(views.max * 10, Number.MAX_SAFE_INTEGER);
+  views.range.max = views.max;
+  views.scale.textContent = views.max.toLocaleString("en-US", {notation: "compact"});
+}
 function calculate() {
   const {cpm, views, eligible, fill} = values;
   const filled = views * eligible * fill / 10000;
@@ -333,7 +347,7 @@ function setValue(item, value, typing = false) {
   value = key === "cpm" ? Math.round(value * 100) / 100 : Math.round(value);
   values[key] = value;
   range.value = value;
-  range.parentElement.classList.toggle("initial", value === item.start);
+  range.parentElement.classList.toggle("initial", (key === "eligible" || key === "cpm") && value === item.start);
   const formatted = key === "cpm" ? value.toFixed(2) : number(value);
   if (!typing) input.value = formatted;
   range.setAttribute("aria-valuetext", (item.prefix || "") + formatted + (item.suffix || ""));
@@ -346,21 +360,21 @@ for (const item of assumptions) {
   row.innerHTML = `
     <div class="setting-title">
       <label for="${key}">${label}</label>
-      <div class="field-value">${prefix}<input type="text" id="${key}" inputmode="${step < 1 ? "decimal" : "numeric"}" maxlength="14" autocomplete="off">${suffix}</div>
+      <div class="field-value">${prefix}<input type="text" id="${key}" inputmode="${step < 1 ? "decimal" : "numeric"}" maxlength="21" autocomplete="off">${suffix}</div>
     </div>
     <div class="slider"><input type="range" min="0" max="${max}" step="${step}" aria-label="${label}"></div>
     <div class="scale"><span>${prefix}0${suffix}</span><span>${end}</span></div>`;
   $("#adjustments").append(row);
   const input = item.input = row.querySelector("input[type=text]");
   const range = item.range = row.querySelector("input[type=range]");
+  item.scale = row.querySelector(".scale span:last-child");
   range.parentElement.style.setProperty("--original", "url('assets/" + key + ".svg')");
   range.oninput = () => {
     let next = Number(range.value);
-    if (key === "views") next = Math.round(next / 100000) * 100000;
+    if (key === "views" && Math.abs(next - values.views) > 1) next = Math.round(next / 100000) * 100000;
     setValue(item, next);
     renderEstimate();
   };
-  if (key === "views") range.step = "100000";
   input.onfocus = () => { input.value = String(values[key]); input.select(); };
   input.oninput = () => {
     const raw = input.value.replace(/[$,%\s]/g, "");

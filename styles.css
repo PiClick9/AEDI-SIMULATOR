@@ -149,7 +149,7 @@ label input, .input-row { margin-top: 8px }
   box-shadow: inset 0 0 0 1px var(--blue);
 }
 .revenue .between, .opportunity .between { align-items: start }
-.total { display: flex; flex-direction: column; gap: 4px }
+.total { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere }
 .total h2, .stats h3 { font: inherit }
 .total output { color: white; font-size: clamp(32px, 4.4vw, 48px); font-weight: 700; line-height: 1.3 }
 .total strong, .opportunity strong { font-weight: 700; font-size: 20px; line-height: 1.3; color: white }
@@ -162,7 +162,7 @@ label input, .input-row { margin-top: 8px }
 .scenarios > div:nth-child(2) { align-items: center; text-align: center }
 .scenarios > div:nth-child(2)::after { background-image: url("assets/midpoint.svg") }
 .scenarios > div:last-child { align-items: end; text-align: right }
-.scenarios strong { color: white }
+.scenarios strong { color: white; overflow-wrap: anywhere }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
 .stats .panel { padding: 16px; display: flex; flex-direction: column; gap: 4px; min-height: 120px }
 .stats strong { color: white; font-size: 28px; line-height: 1.3; font-weight: 700 }
@@ -180,6 +180,7 @@ label input, .input-row { margin-top: 8px }
 .setting { border-bottom: 1px solid var(--line); padding-bottom: 16px }
 .setting-title label { font-size: 14px; font-weight: 600 }
 .setting-title .field-value { width: 112px; height: 36px; padding: 0 8px; display: flex; align-items: center; gap: 4px; color: #767d84; flex-shrink: 0 }
+.setting-title .field-value:has(#views) { width: 132px }
 .field-value input[type=text] { font-size: 14px; border: 0; padding: 0; height: 100%; text-align: right; background: transparent; outline: none }
 .field-value:focus-within { outline: 2px solid var(--blue); outline-offset: 2px }
 .slider { display: flex; align-items: center; position: relative; height: 32px }
@@ -200,11 +201,20 @@ label input, .input-row { margin-top: 8px }
 .article-nav button:active { background: var(--royal) }
 .article-nav button::before { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateX(2px) rotate(-135deg) }
 #next::before { transform: translateX(-2px) rotate(45deg) }
-.article-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
-.article-links a::after { content: "↗"; line-height: 1; font-size: 19px }
-#article-preview { position: relative; border-radius: 8px; background: white; overflow: hidden }
-#article-preview iframe { width: 100%; height: clamp(420px, 68svh, 700px); display: block; border: none; color-scheme: light }
-#article-preview[aria-busy="true"]::before { content: "Loading article…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--panel); background: white; pointer-events: none }
+#article-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap) }
+.preview-pane {
+  --scale: 1;
+  position: relative; height: clamp(420px, 68svh, 700px); border-radius: 8px;
+  background: white; overflow: hidden;
+}
+.preview-pane iframe {
+  display: block; width: calc(100% / var(--scale)); height: calc(100% / var(--scale));
+  transform-origin: top left; transform: scale(var(--scale)); border: 0; color-scheme: light;
+}
+.preview-pane[aria-busy="true"]::before {
+  content: "Loading article…"; position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--panel); background: white; pointer-events: none;
+}
 
 /* Sample placements */
 .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap) }
@@ -360,11 +370,9 @@ dialog::backdrop { background: #000b; backdrop-filter: blur(10px); -webkit-backd
   .result-heading { flex-wrap: wrap; gap: 12px }
   .result-actions { gap: 8px }
   .articles { gap: 16px }
-  .article-links { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .article-links .button { padding-inline: 6px; gap: 4px; font-size: 14px }
-  .article-links .secondary { grid-column: 1 / -1 }
+  #article-preview { gap: 8px }
+  .preview-pane { --scale: .75; height: clamp(320px, 56svh, 540px) }
   .article-nav { width: 100%; justify-content: space-between }
-  #article-preview iframe { height: clamp(350px, 60svh, 560px) }
   .result-heading button { padding-inline: 12px; font-size: 14px; min-height: 44px; padding-block: 10px }
   .revenue .between { flex-direction: column-reverse }
   .badge { font-size: 12px }
@@ -377,8 +385,12 @@ dialog::backdrop { background: #000b; backdrop-filter: blur(10px); -webkit-backd
   .stats p { font-size: 13px }
   .opportunity .between, .samples .between { flex-wrap: wrap; gap: 8px }
   .opportunity p { text-align: left; display: flex; flex-wrap: wrap; align-items: baseline }
-  #adjustments, .examples { grid-template-columns: 1fr }
-  .examples { gap: 20px }
+  #adjustments { grid-template-columns: 1fr }
+  .examples { gap: 8px }
+  .example article { padding: 8px; gap: 8px }
+  .example article p { font-size: 9px }
+  .example h4 { font-size: 14px }
+  .peel { min-width: 44px }
   .cta { flex-direction: column; align-items: stretch; padding: 20px }
   .dialog-title { padding: 18px 20px }
   .dialog-title h2, .success-title h2 { font-size: 20px }
@@ -390,6 +402,12 @@ dialog::backdrop { background: #000b; backdrop-filter: blur(10px); -webkit-backd
   .instructions li { display: block; padding-left: 20px; position: relative }
   .instructions li::before { position: absolute; left: 0 }
   #resend button { min-width: 76px }
+}
+@media (max-width: 530px) {
+  .preview-pane { --scale: .55; height: clamp(280px, 48svh, 430px) }
+}
+@media (max-width: 410px) {
+  .preview-pane { --scale: .41 }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }

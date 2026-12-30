@@ -43,7 +43,7 @@ def make_report(data):
         raise ValueError("Enter a valid email address.")
     values = data["values"]
     cpm = value_of(values, "cpm", 20)
-    views = value_of(values, "views", 100000000)
+    views = value_of(values, "views", 2**53 - 1)
     eligible = value_of(values, "eligible", 100)
     fill = value_of(values, "fill", 100)
     inventory = data["inventory"]

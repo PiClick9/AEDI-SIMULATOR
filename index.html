@@ -90,8 +90,8 @@
           <div class="between">
             <div class="total">
               <h2>Potential incremental annual revenue</h2>
-              <output id="annual">$72,000</output>
-              <p><strong id="monthly">$6,000</strong> / month</p>
+              <output id="annual"></output>
+              <p><strong id="monthly"></strong> / month</p>
             </div>
             <span class="badge">Illustrative estimate</span>
           </div>
@@ -110,7 +110,7 @@
         <div class="stats" id="publisher-stats" hidden>
           <div class="panel"><h3>Publisher articles</h3><strong id="article-count"></strong><p>Available to preview</p></div>
           <div class="panel"><h3>Ad previews</h3><strong id="preview-count"></strong><p>Across all articles</p></div>
-          <div class="panel"><h3>Ad formats</h3><strong>2</strong><p>Secret Box &amp; Edge</p></div>
+          <div class="panel"><h3>Ad formats</h3><strong>2</strong><p>Edge &amp; Secret Box</p></div>
         </div>
         <section class="panel opportunity">
           <div class="between">
@@ -138,7 +138,7 @@
       <div class="between">
         <div>
           <h2 id="articles-title" tabindex="-1">Article previews</h2>
-          <p class="muted">Compare versions in new tabs. <button id="jump-image" type="button">Jump to image</button></p>
+          <button id="jump-image" type="button">Jump to image</button>
         </div>
         <div class="article-nav" role="group" aria-label="Choose an article">
           <button type="button" id="previous" aria-label="Previous article"></button>
@@ -146,12 +146,16 @@
           <button type="button" id="next" aria-label="Next article"></button>
         </div>
       </div>
-      <div class="article-links">
-        <a class="button secondary" data-version="original" target="_blank" rel="noopener noreferrer">Original</a>
-        <a class="button primary" data-version="secret" target="_blank" rel="noopener noreferrer">AI Secret Box</a>
-        <a class="button primary" data-version="edge" target="_blank" rel="noopener noreferrer">AI Edge</a>
+      <div id="article-preview">
+        <div class="example">
+          <h3>AI Edge</h3>
+          <div class="preview-pane" data-version="edge"></div>
+        </div>
+        <div class="example">
+          <h3>AI Secret Box</h3>
+          <div class="preview-pane" data-version="secret"></div>
+        </div>
       </div>
-      <div id="article-preview" aria-busy="false"></div>
     </section>
     <section class="panel samples">
       <div class="between">
@@ -160,20 +164,12 @@
       </div>
       <div class="examples">
         <div class="example">
-          <h3>AI Secret Box</h3>
-          <article>
-            <p>THE LIFESTYLE JOURNAL</p>
-            <h4>The new era of everyday style</h4>
-            <div class="photo"><img src="assets/editorial.png" alt="A woman in a camel trench coat holding a leather handbag"></div>
-          </article>
-        </div>
-        <div class="example">
           <h3>AI Edge</h3>
           <article>
             <p>THE LIFESTYLE JOURNAL</p>
             <h4>The new era of everyday style</h4>
             <div class="photo">
-              <img src="assets/editorial.png" alt="The same editorial image with an ad in the upper left">
+              <img src="assets/editorial.png" alt="A fashion editorial with an ad in the upper left">
               <button class="peel" data-open="product" aria-label="Open AEDI-A sample product">
                 <svg class="product-mask" viewBox="0 0 144 144" aria-hidden="true">
                   <defs>
@@ -190,6 +186,14 @@
                 <span class="ad-mark">Ad</span>
               </button>
             </div>
+          </article>
+        </div>
+        <div class="example">
+          <h3>AI Secret Box</h3>
+          <article>
+            <p>THE LIFESTYLE JOURNAL</p>
+            <h4>The new era of everyday style</h4>
+            <div class="photo"><img src="assets/editorial.png" alt="A woman in a camel trench coat holding a leather handbag"></div>
           </article>
         </div>
       </div>
@@ -241,7 +245,7 @@
       <p id="confirmation" role="status"><span>Your one-page PDF is ready for</span><br><strong></strong>.</p>
       <div class="report-actions">
         <div class="fields">
-          <a class="button linkedin" href="https://www.linkedin.com/company/aisum-inc/" target="_blank" rel="noopener noreferrer"><img src="assets/linkedin.png" width="28" height="24" alt="">Follow us on LinkedIn</a>
+          <a class="button linkedin" href="https://www.linkedin.com/company/aisum-inc/" rel="noreferrer"><img src="assets/linkedin.png" width="28" height="24" alt="">Follow us on LinkedIn</a>
           <form id="resend" class="mail-only" hidden>
             <label for="recipient">Send to another email</label>
             <div class="input-row"><input id="recipient" name="email" type="email" placeholder="name@publisher.com" maxlength="160" required><button class="button secondary">Send</button></div>
