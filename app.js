@@ -296,7 +296,7 @@ $("#another").onclick = () => {
 };
 
 const assumptions = [
-  {key: "cpm", label: "Net publisher CPM", start: 2.5, max: 20, step: 0.01, prefix: "$", end: "$20"},
+  {key: "cpm", label: "Net publisher CPM", start: 3, max: 20, step: 0.01, prefix: "$", end: "$20"},
   {key: "views", label: "Monthly page views", start: defaultMonthlyViews, max: 100_000_000, step: 1, end: "100M"},
   {key: "eligible", label: "Eligible page views", start: 60, max: 100, step: 1, suffix: "%", end: "100%"},
   {key: "fill", label: "Estimated fill rate", start: 70, max: 100, step: 1, suffix: "%", end: "100%"}
@@ -340,7 +340,7 @@ function setValue(item, value, typing = false) {
   value = key === "cpm" ? Math.round(value * 100) / 100 : Math.round(value);
   values[key] = value;
   range.value = value;
-  range.parentElement.classList.toggle("initial", (key === "eligible" || key === "cpm") && value === item.start);
+  range.parentElement.classList.toggle("initial", key === "eligible" && value === item.start);
   const formatted = key === "cpm" ? value.toFixed(2) : number(value);
   if (!typing) input.value = formatted;
   range.setAttribute("aria-valuetext", (item.prefix || "") + formatted + (item.suffix || ""));
@@ -361,7 +361,7 @@ for (const item of assumptions) {
   const input = item.input = row.querySelector("input[type=text]");
   const range = item.range = row.querySelector("input[type=range]");
   item.scale = row.querySelector(".scale span:last-child");
-  range.parentElement.style.setProperty("--original", "url('assets/" + key + ".svg')");
+  if (key === "eligible") range.parentElement.style.setProperty("--original", "url('assets/eligible.svg')");
   range.oninput = () => {
     let next = Number(range.value);
     if (key === "views" && Math.abs(next - values.views) > 1) next = Math.round(next / 100000) * 100000;
