@@ -79,6 +79,7 @@ async function init() {
     $$(".mail-only").forEach(el => { el.hidden = false; });
     text("#create-report", "Email my report");
     text("#ready-title", "Your report is on its way");
+    text("#confirmation span", "We sent your one-page PDF to");
     $("#download").hidden = true;
   } else if (capabilities.pdf) {
     text("#download", "Download PDF");
@@ -312,11 +313,7 @@ async function prepareReport(event) {
       printSheet(details);
     }
     report = data;
-    const confirmation = $("#confirmation");
-    confirmation.textContent = capabilities.mail ? "We sent your one-page PDF to " : "Your one-page PDF is ready for ";
-    const name = document.createElement("strong");
-    name.textContent = capabilities.mail ? data.email : data.name;
-    confirmation.append(name, ".");
+    text("#confirmation strong", capabilities.mail ? data.email : data.name);
     if (form.id === "report-form" && $("#report").open) {
       $("#report").close();
       openDialog("ready");
