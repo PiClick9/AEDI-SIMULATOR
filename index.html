@@ -35,6 +35,7 @@
           </div>
           <button class="text-button" id="example" type="button">Try an example website</button>
           <p id="scan-error" class="error" role="alert" hidden></p>
+          <button class="text-button" id="sample-only" type="button" hidden>Continue with sample data</button>
         </form>
         <div class="notice"><img src="assets/info.svg" alt=""><p><strong>Illustrative demo.</strong> Results are estimates.</p></div>
       </div>
@@ -66,7 +67,7 @@
       </div>
       <ol class="steps" aria-live="polite">
         <li>Validate publisher address<span></span></li>
-        <li>Retrieve public HTML and image candidates<span></span></li>
+        <li>Find publisher articles<span></span></li>
         <li>Prepare contextual placement concept<span></span></li>
         <li>Calculate illustrative revenue<span></span></li>
       </ol>
@@ -77,8 +78,12 @@
   <main id="results" class="wrap screen" hidden>
     <div class="between result-heading">
       <h1 class="domain" tabindex="-1"></h1>
-      <button class="button secondary" id="another">Scan another website</button>
+      <div class="result-actions">
+        <button class="button primary" id="view-articles" hidden>View articles</button>
+        <button class="button secondary" id="another">Scan another website</button>
+      </div>
     </div>
+    <p id="inventory-note" class="notice" hidden></p>
     <div class="estimate">
       <div class="overview">
         <section class="panel revenue">
@@ -97,10 +102,15 @@
           </div>
           <p>Annual scenarios use 70%, 100%, and 130% of the base rate. Not a forecast or guaranteed return.</p>
         </section>
-        <div class="stats">
+        <div class="stats" id="page-stats">
           <div class="panel"><h3>Public pages read</h3><strong>1</strong><p id="page-kind">Homepage only</p></div>
           <div class="panel"><h3>Image candidates found</h3><strong id="count"></strong><p>On this page</p></div>
           <div class="panel"><h3>AEDI eligibility</h3><strong id="eligibility"></strong><p id="qualified"></p></div>
+        </div>
+        <div class="stats" id="publisher-stats" hidden>
+          <div class="panel"><h3>Publisher articles</h3><strong id="article-count"></strong><p>Available to preview</p></div>
+          <div class="panel"><h3>Ad previews</h3><strong id="preview-count"></strong><p>Across all articles</p></div>
+          <div class="panel"><h3>Ad formats</h3><strong>2</strong><p>Secret Box &amp; Edge</p></div>
         </div>
         <section class="panel opportunity">
           <div class="between">
@@ -124,6 +134,25 @@
         <button class="button secondary" id="reset">Reset assumptions</button>
       </section>
     </div>
+    <section class="panel articles" id="articles" hidden aria-labelledby="articles-title">
+      <div class="between">
+        <div>
+          <h2 id="articles-title" tabindex="-1">Article previews</h2>
+          <p class="muted">Compare versions in new tabs. <button id="jump-image" type="button">Jump to image</button></p>
+        </div>
+        <div class="article-nav" role="group" aria-label="Choose an article">
+          <button type="button" id="previous" aria-label="Previous article"></button>
+          <span id="article-position" aria-live="polite"></span>
+          <button type="button" id="next" aria-label="Next article"></button>
+        </div>
+      </div>
+      <div class="article-links">
+        <a class="button secondary" data-version="original" target="_blank" rel="noopener noreferrer">Original</a>
+        <a class="button primary" data-version="secret" target="_blank" rel="noopener noreferrer">AI Secret Box</a>
+        <a class="button primary" data-version="edge" target="_blank" rel="noopener noreferrer">AI Edge</a>
+      </div>
+      <div id="article-preview" aria-busy="false"></div>
+    </section>
     <section class="panel samples">
       <div class="between">
         <h2>Our AI analyzes your content and matches the right ads</h2>

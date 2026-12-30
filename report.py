@@ -46,8 +46,20 @@ def make_report(data):
     views = value_of(values, "views", 100000000)
     eligible = value_of(values, "eligible", 100)
     fill = value_of(values, "fill", 100)
-    count = value_of(data["inventory"], "count", 1000000)
-    matched = value_of(data["inventory"], "eligible", count)
+    inventory = data["inventory"]
+    if "articles" in inventory:
+        articles = value_of(inventory, "articles", 1000000)
+        if type(articles) is not int or not articles:
+            raise ValueError("Invalid article count.")
+        section = "Publisher articles"
+        label_text = "article" if articles == 1 else "articles"
+        summary = f"{articles:,} {label_text}    /    {articles * 2:,} ad previews    /    AI Secret Box and AI Edge"
+    else:
+        count = value_of(inventory, "count", 1000000)
+        matched = value_of(inventory, "eligible", count)
+        section = "Sample image inventory" if inventory.get("sample") else "Image inventory"
+        source = "sample" if inventory.get("sample") else "public"
+        summary = f"1 {source} page    /    {count:,} image candidates    /    {matched:,} potentially eligible images"
     impressions = views * eligible * fill / 10000
     monthly = impressions * cpm / 1000
     annual = monthly * 12
@@ -102,8 +114,8 @@ def make_report(data):
         label(40, y, name, 11, GRAY)
         label(right, y, value, 11, bold=True, end=True)
         rect(40, y+11, width - 80, 0.6, "#d8e1ed")
-    label(40, 660, "Image inventory", 15, bold=True)
-    label(40, 685, f"1 public page    /    {count:,} image candidates    /    {matched:,} potentially eligible images", 11, GRAY)
+    label(40, 660, section, 15, bold=True)
+    label(40, 685, summary, 11, GRAY)
     rect(40, 734, width - 80, 0.6, "#d8e1ed")
     label(40, 760, "Illustrative estimate based on the assumptions above. Annual scenarios use 70%, 100%, and", 10, GRAY)
     label(40, 777, "130% of the base rate. This is not a forecast or a guaranteed return.", 10, GRAY)

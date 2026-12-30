@@ -10,6 +10,10 @@ const video = $(".ct-video");
 const website = $("#website");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const pagesDemo = document.documentElement.hasAttribute("data-demo");
+const publisherEndpoint = pagesDemo ? "https://scan-api.aedi.ai/api/publishers" : "./api/publishers";
+const exampleHost = "nytimes.com";
+let articles = [];
+let currentArticle = 0;
 let manualPause = motion.matches;
 let task, inventory, publisher, reportURL;
 let capabilities = {scan: false, pdf: false, mail: false};
@@ -60,13 +64,12 @@ function showError(element, message = "") {
   element.textContent = message;
 }
 async function init() {
+  if (/^https?:$/.test(location.protocol)) {
+    text("#example", "Try " + exampleHost);
+    text("#guide .instructions li", "Enter a publisher website to find articles and compare ad formats.");
+    text("#home .notice p", "Only the domain is sent to AEDI. Revenue is estimated from assumptions.");
+  }
   if (pagesDemo) {
-    text("#scan-form .primary", "Preview revenue potential");
-    text("#home .notice p", "Illustrative demo. Uses sample data. Your website won’t be scanned.");
-    text("#guide .instructions li", "Enter a publisher URL to preview an estimate using sample data.");
-    $(".steps li:nth-child(2)").firstChild.textContent = "Load sample image inventory";
-    text(".stats h3", "Sample pages");
-    text("#another", "Preview another website");
     text("#report-form > p", "Create a one-page PDF of your estimate. Your details stay in this browser.");
     return;
   }
@@ -111,16 +114,124 @@ function progress(step) {
 
 function readPublisher(raw) {
   const url = new URL(raw.includes("://") ? raw : "https://" + raw);
+  url.hostname = url.hostname.replace(/\.$/, "");
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
-      !url.hostname.includes(".") || url.port) throw new Error();
+      url.hostname.length > 253 || url.port ||
+      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/i.test(url.hostname)) throw new Error();
   url.hash = "";
   return url;
 }
-async function scan(sample) {
+
+// Only embed complete sets of archived publisher pages. Links come from a remote API.
+function validVersion(value) {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.origin === "https://kr.object.iwinv.kr" && !url.username && !url.password &&
+      url.pathname.startsWith("/piclick-ai-us/pub/") && url.pathname.endsWith(".html");
+  } catch { return false; }
+}
+async function publisherArticles(host, signal) {
+  const endpoint = new URL(publisherEndpoint, location.href);
+  endpoint.searchParams.set("pub", host.replace(/^www\./, ""));
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal.addEventListener("abort", cancel, {once: true});
+  const timeout = setTimeout(cancel, 8000);
+  try {
+    const response = await fetch(endpoint, {
+      credentials: "omit", referrerPolicy: "no-referrer", signal: controller.signal,
+      headers: {Accept: "application/json"}
+    });
+    if (response.status === 404) return [];
+    if ([400, 422].includes(response.status)) throw new Error("Check the publisher address and try again.");
+    if ([401, 403].includes(response.status)) throw new Error("Publisher access is restricted on this network.");
+    if (!response.ok) throw new Error("The publisher service is unavailable. Please try again.");
+    const raw = await response.json();
+    if (!Array.isArray(raw)) throw new Error("The publisher service returned an unexpected response.");
+    const valid = raw.filter(row => row && [row.original, row.edge, row.secret].every(validVersion));
+    if (raw.length && !valid.length) throw new Error("No complete article previews are available for this publisher.");
+    return [...new Map(valid.map(row => [row.original, row])).values()];
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("The publisher lookup timed out. Please try again.");
+    if (error instanceof TypeError || error instanceof SyntaxError) {
+      throw new Error("Could not load publisher articles. Check your connection and try again.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener("abort", cancel);
+  }
+}
+function selectArticle(index) {
+  currentArticle = (index + articles.length) % articles.length;
+  const item = articles[currentArticle];
+  const position = "Article " + (currentArticle + 1) + " of " + articles.length;
+  text("#article-position", position);
+  $("#previous").hidden = $("#next").hidden = articles.length === 1;
+  for (const link of $$(".article-links a")) link.href = item[link.dataset.version];
+
+  showOriginal(false);
+}
+function showOriginal(atImage) {
+  // The ad SDK needs its own top-level window. Keep the inline original script-free.
+  const container = $("#article-preview");
+  const frame = document.createElement("iframe");
+  const original = new URL(articles[currentArticle].original);
+  if (atImage) original.hash = "publisher-image";
+  text("#jump-image", atImage ? "Back to article top" : "Jump to image");
+  frame.title = publisher.hostname + " — " + $("#article-position").textContent;
+  frame.setAttribute("sandbox", "");
+  frame.referrerPolicy = "no-referrer";
+  container.setAttribute("aria-busy", "true");
+  frame.onload = () => {
+    if (frame.isConnected) container.setAttribute("aria-busy", "false");
+  };
+  frame.src = original.href;
+  container.replaceChildren(frame);
+}
+$("#jump-image").onclick = () => showOriginal(!$("#article-preview iframe").src.endsWith("#publisher-image"));
+$("#previous").onclick = () => selectArticle(currentArticle - 1);
+$("#next").onclick = () => selectArticle(currentArticle + 1);
+$("#view-articles").onclick = () => {
+  $("#articles-title").focus({preventScroll: true});
+  $("#articles").scrollIntoView({behavior: motion.matches ? "instant" : "smooth", block: "start"});
+};
+function clearArticles() {
+  articles = [];
+  $("#article-preview").replaceChildren();
+  for (const link of $$(".article-links a")) link.removeAttribute("href");
+}
+function displayInventory(rows, data) {
+  const hasArticles = rows.length > 0;
+  articles = rows;
+  inventory = data;
+  $("#articles").hidden = $("#publisher-stats").hidden = $("#view-articles").hidden = !hasArticles;
+  $(".samples").hidden = $("#page-stats").hidden = hasArticles;
+  $("#inventory-note").hidden = hasArticles;
+  if (hasArticles) {
+    text("#article-count", number(rows.length));
+    text("#preview-count", number(rows.length * 2));
+    selectArticle(0);
+  } else {
+    text("#inventory-note", data.sample ?
+      "Sample data only. The image counts and ad examples below are illustrative." :
+      "No saved articles for this publisher. Image counts come from the submitted page. Ad examples use a sample image.");
+    text("#page-stats h3", data.sample ? "Sample pages" : "Public pages read");
+    text("#page-kind", data.sample ? "Illustrative data" : publisher.pathname === "/" ? "Homepage only" : "Single page");
+    text("#count", number(data.count));
+    text("#eligibility", data.count ? Math.round(data.eligible / data.count * 100) + "%" : "—");
+    text("#qualified", number(data.eligible) + " of " + number(data.count) + " images");
+  }
+}
+async function scan(mode) {
   if (task) return;
-  const useSample = sample || pagesDemo;
+  const offline = location.protocol === "file:";
+  const useSample = mode === "sample" || (offline && mode === "example");
   showError($("#scan-error"));
-  try { publisher = readPublisher(sample ? "https://example.com" : website.value.trim()); }
+  $("#sample-only").hidden = true;
+  if (mode === "example") website.value = offline ? "example.com" : exampleHost;
+  try { publisher = readPublisher(website.value.trim()); }
   catch {
     showError($("#scan-error"), "Enter a public website address, such as https://publisher.com.");
     website.focus();
@@ -131,29 +242,34 @@ async function scan(sample) {
   try {
     await configured;
     if (signal.aborted) return;
-    if (!useSample && !capabilities.scan) {
+    if (!useSample && !pagesDemo && !capabilities.scan) {
       throw new Error("Live scans need the Revenue Scanner server. Start server.py and open the displayed address, or try the example below.");
     }
     $$(".domain").forEach(el => { el.textContent = publisher.hostname; });
+    $(".steps li:nth-child(2)").firstChild.textContent = useSample ? "Load sample inventory" : "Find publisher articles";
     progress(1);
     screen("scanning");
-    const [data] = await Promise.all([
-      useSample ? {count: 24, eligible: 18} :
-        request("scan", {url: publisher.href}, signal).then(res => res.json()),
-      wait(useSample ? 850 : 350)
+    const [rows] = await Promise.all([
+      useSample ? [] : publisherArticles(publisher.hostname, signal), wait(350)
     ]);
     if (signal.aborted) return;
-    inventory = data;
-    progress(2);
-    await wait(useSample ? 570 : 240);
+    let data;
+    if (rows.length) data = {articles: rows.length};
+    else if (useSample) data = {sample: true, count: 24, eligible: 18};
+    else if (capabilities.scan) {
+      $(".steps li:nth-child(2)").firstChild.textContent = "Retrieve public HTML and image candidates";
+      data = await request("scan", {url: publisher.href}, signal).then(res => res.json());
+    } else {
+      throw new Error("No saved articles for " + publisher.hostname + ". Try nytimes.com or vogue.com.");
+    }
     if (signal.aborted) return;
-    text("#page-kind", pagesDemo ? "Illustrative data" : publisher.pathname === "/" ? "Homepage only" : "Single page");
-    text("#count", number(data.count));
-    text("#eligibility", data.count ? Math.round(data.eligible / data.count * 100) + "%" : "—");
-    text("#qualified", number(data.eligible) + " of " + number(data.count) + " images");
+    progress(2);
+    await wait(240);
+    if (signal.aborted) return;
+    displayInventory(rows, data);
     resetAssumptions();
     progress(3);
-    await wait(useSample ? 520 : 240);
+    await wait(240);
     if (signal.aborted) return;
     progress(4);
     await wait(250);
@@ -162,16 +278,19 @@ async function scan(sample) {
     if (!signal.aborted) {
       screen("home");
       showError($("#scan-error"), error.message);
+      $("#sample-only").hidden = false;
     }
   } finally {
     if (task?.signal === signal) task = null;
   }
 }
-$("#scan-form").onsubmit = event => { event.preventDefault(); scan(false); };
-website.oninput = () => showError($("#scan-error"));
-$("#example").onclick = () => scan(true);
-$("#cancel").onclick = () => { task?.abort(); task = null; screen("home"); };
+$("#scan-form").onsubmit = event => { event.preventDefault(); scan("website"); };
+website.oninput = () => { showError($("#scan-error")); $("#sample-only").hidden = true; };
+$("#example").onclick = () => scan("example");
+$("#sample-only").onclick = () => scan("sample");
+$("#cancel").onclick = () => { task?.abort(); task = null; clearArticles(); screen("home"); };
 $("#another").onclick = () => {
+  clearArticles();
   website.value = "";
   $("#report-form").reset();
   $("#resend").reset();
@@ -283,8 +402,14 @@ function printSheet(contact) {
     value.textContent = item.range.getAttribute("aria-valuetext");
     line.append(value);
   }
-  add("h2", pagesDemo ? "Sample image inventory" : "Image inventory");
-  add("p", (pagesDemo ? "1 sample page" : "1 public page") + "    ·    " + inventory.count + " candidates    ·    " + inventory.eligible + " potentially eligible images");
+  if (inventory.articles) {
+    add("h2", "Publisher articles");
+    const label = inventory.articles === 1 ? " article" : " articles";
+    add("p", number(inventory.articles) + label + "    ·    " + number(inventory.articles * 2) + " ad previews    ·    AI Secret Box and AI Edge");
+  } else {
+    add("h2", inventory.sample ? "Sample image inventory" : "Image inventory");
+    add("p", (inventory.sample ? "1 sample page" : "1 public page") + "    ·    " + inventory.count + " candidates    ·    " + inventory.eligible + " potentially eligible images");
+  }
   add("small", "Illustrative estimate based on the assumptions above. Annual scenarios use 70%, 100%, and 130% of the base rate. This is not a forecast or a guaranteed return.");
 }
 let report;

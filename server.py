@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import BoundedSemaphore
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
 try:
     from report import mail_enabled, make_report, send_report
@@ -117,6 +117,31 @@ def page_inventory(url):
     raise ValueError("Too many redirects. Try a direct article URL.")
 
 
+def publisher_articles(host):
+    """The local preview calls the same fixed publisher service as GitHub Pages."""
+    if len(host) > 253 or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}", host):
+        return 400, {"error": "Invalid publisher domain."}
+    connection = http.client.HTTPSConnection("scan-api.aedi.ai", timeout=6)
+    try:
+        connection.request("GET", "/api/publishers?" + urlencode({"pub": host}), headers={"Accept": "application/json"})
+        response = connection.getresponse()
+        if response.status in (400, 401, 403, 404, 422, 429):
+            return response.status, {"error": "Publisher lookup failed."}
+        if response.status != 200:
+            return 502, {"error": "Publisher service unavailable."}
+        body = response.read(2_000_001)
+        if len(body) > 2_000_000:
+            return 502, {"error": "Publisher response too large."}
+        results = json.loads(body)
+        if not isinstance(results, list):
+            return 502, {"error": "Invalid publisher response."}
+        return 200, results
+    except (OSError, http.client.HTTPException, ValueError):
+        return 502, {"error": "Could not load publisher articles."}
+    finally:
+        connection.close()
+
+
 class Handler(BaseHTTPRequestHandler):
     def headers_for(self, status, size, mime):
         self.send_response(status)
@@ -131,7 +156,11 @@ class Handler(BaseHTTPRequestHandler):
         self.headers_for(status, len(data), "application/json")
         self.end_headers()
         if self.command != "HEAD":
-            self.wfile.write(data)
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                # The tablet may have cancelled the scan while the API was responding.
+                self.close_connection = True
 
     def do_HEAD(self):
         self.do_GET()
@@ -141,6 +170,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/config":
             return self.reply({"scan": True, "pdf": bool(make_report),
                                "mail": bool(make_report and mail_enabled())})
+        if path == "/api/publishers":
+            if not SLOTS.acquire(blocking=False):
+                return self.reply({"error": "Please try again in a moment."}, 429)
+            try:
+                query = parse_qs(self.path.partition("?")[2])
+                status, result = publisher_articles(query.get("pub", [""])[0])
+                return self.reply(result, status)
+            finally:
+                SLOTS.release()
         if path not in FILES:
             return self.send_error(404)
         file = FILES[path]
