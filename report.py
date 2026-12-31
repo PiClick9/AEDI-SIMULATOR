@@ -66,7 +66,7 @@ def make_report(data):
     packet = io.BytesIO()
     page = Canvas(packet, pagesize=A4)
     page.setAuthor("AISUM")
-    page.setTitle("AEDI-A Revenue Scanner | " + data["domain"])
+    page.setTitle("AEDI Revenue Lens | " + data["domain"])
     width, height = A4
     right = width - 40
 
@@ -91,7 +91,7 @@ def make_report(data):
 
     rect(0, 0, width, 78, NAVY)
     label(40, 49, "AEDI-A", 20, "#ffffff", True)
-    label(right, 47, "REVENUE SCANNER", 11, "#c7dcff", True, end=True)
+    label(right, 47, "AEDI Revenue Lens", 11, "#c7dcff", True, end=True)
     label(40, 122, data["domain"], 23, bold=True)
     label(40, 146, data["name"] + "   /   " + data["company"], 11, GRAY)
     label(40, 163, data["email"], 10, GRAY)

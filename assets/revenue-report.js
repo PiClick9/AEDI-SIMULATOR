@@ -29,7 +29,7 @@ async function contactImage(doc, contact, width) {
 
 export async function createReportPdf(data, {annual, monthly, filled}) {
   const doc = await PDFDocument.create();
-  doc.setTitle("AEDI-A Revenue Scanner | " + data.domain);
+  doc.setTitle("AEDI Revenue Lens | " + data.domain);
   doc.setAuthor("AISUM");
   const page = doc.addPage(PageSizes.A4);
   const {width, height} = page.getSize();
@@ -48,7 +48,7 @@ export async function createReportPdf(data, {annual, monthly, filled}) {
 
   rect(0, 0, width, 78, navy);
   label(40, 49, "AEDI-A", 20, white, bold);
-  label(width - 40, 47, "REVENUE SCANNER", 11, "#c7dcff", bold, contentWidth, true);
+  label(width - 40, 47, "AEDI Revenue Lens", 11, "#c7dcff", bold, contentWidth, true);
   label(40, 122, data.domain, 23, navy, bold);
   const contact = data.name + "   /   " + data.company;
   if (/^[\x20-\x7e]+$/.test(contact)) {

@@ -235,7 +235,7 @@ async function scan(mode) {
     await configured;
     if (signal.aborted) return;
     if (!useSample && !pagesDemo && !capabilities.scan) {
-      throw new Error("Live scans need the Revenue Scanner server. Start server.py and open the displayed address, or try the example below.");
+      throw new Error("Live scans need the AEDI Revenue Lens server. Start server.py and open the displayed address, or try the example below.");
     }
     $$(".domain").forEach(el => { el.textContent = publisher.hostname; });
     $(".steps li:nth-child(2)").firstChild.textContent = useSample ? "Load sample inventory" : "Retrieve public HTML and image candidates";
@@ -394,7 +394,7 @@ function printSheet(contact) {
     return el;
   };
   const {annual, monthly, filled} = calculate();
-  add("h3", "AEDI-A    /    REVENUE SCANNER");
+  add("h3", "AEDI-A    /    AEDI Revenue Lens");
   add("h1", publisher.hostname);
   add("p", [contact.name, contact.company, contact.email].join("   ·   "));
   add("h2", "Potential incremental annual revenue");
@@ -433,7 +433,7 @@ async function emailReport(data, signal) {
   if (pagesDemo) {
     let pdf;
     try {
-      const {createReportPdf} = await import("./assets/revenue-report.js?v=7");
+      const {createReportPdf} = await import("./assets/revenue-report.js?v=8");
       pdf = await createReportPdf(data, calculate(data.values));
     } catch {
       throw new Error("Could not prepare the PDF. Reload the page and try again.");

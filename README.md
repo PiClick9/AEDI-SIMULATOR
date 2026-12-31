@@ -1,6 +1,6 @@
 # AEDI-SIMULATOR
 
-[AEDI-A Revenue Scanner 데모 열기](https://piclick9.github.io/AEDI-SIMULATOR/)
+[AEDI Revenue Lens 데모 열기](https://piclick9.github.io/AEDI-SIMULATOR/)
 
 태블릿의 가로와 세로 화면을 우선하는 웹 데모입니다. 새 화면과 기능을 추가할 때도 두 방향과 분할 화면에서 배치와 터치 동작을 확인합니다.
 

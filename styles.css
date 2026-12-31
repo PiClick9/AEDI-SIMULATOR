@@ -62,8 +62,12 @@ strong { font-weight: 600 }
 .brand { display: flex; align-items: baseline; height: 36px; gap: 16px; font-weight: 600; color: var(--muted) }
 .brand img { width: 140.4px; height: auto }
 .guide-link { font-size: 16px; min-height: 48px; padding-left: 4px }
-footer { border-top: 1px solid var(--line); text-align: center; padding: 20px 0 calc(20px + env(safe-area-inset-bottom)) }
-footer strong { font-weight: 500; color: white }
+footer {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px;
+  border-top: 1px solid var(--line); padding: 20px 0 calc(20px + env(safe-area-inset-bottom));
+}
+footer span:first-child { min-width: 75px }
+footer span[aria-hidden] { min-width: 7px; text-align: center }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 12px 20px; min-height: 50px; border-radius: 5px;

@@ -1,4 +1,4 @@
-"""Local or trusted-LAN preview for the AEDI-A Revenue Scanner."""
+"""Local or trusted-LAN preview for AEDI Revenue Lens."""
 import argparse
 import http.client
 import ipaddress
@@ -313,7 +313,7 @@ if __name__ == "__main__":
     opts = args.parse_args()
     bind = tablet_address() if opts.lan else "127.0.0.1"
     with ThreadingHTTPServer((bind, opts.port), Handler) as server:
-        label = "Tablet" if opts.lan else "Revenue Scanner"
+        label = "Tablet" if opts.lan else "AEDI Revenue Lens"
         print(f"{label}  http://{bind}:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
