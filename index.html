@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#030b34">
   <title>Revenue Scanner | AEDI-A</title>
-  <link rel="stylesheet" href="styles.css?v=5">
-  <script src="app.js?v=5" defer></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -118,10 +118,10 @@
       <section class="panel refine">
         <div class="between refine-heading">
           <h2>Refine the estimate</h2>
-          <button class="button secondary" id="reset" type="button">Reset assumptions</button>
           <p><strong id="live-annual"></strong> / year</p>
         </div>
         <div id="adjustments"></div>
+        <button class="button secondary" id="reset" type="button">Reset assumptions</button>
       </section>
     </div>
     <section class="panel articles" id="articles" hidden aria-labelledby="articles-title">
@@ -234,15 +234,8 @@
     <div class="dialog-body">
       <p id="confirmation" role="status"><span>Your one-page PDF is ready for</span><br><strong></strong>.</p>
       <div class="report-actions">
-        <div class="fields">
-          <form id="resend" class="mail-only" hidden>
-            <label for="recipient">Send to another email</label>
-            <div class="input-row"><input id="recipient" name="email" autocomplete="off" type="email" placeholder="name@publisher.com" maxlength="254" required><button class="button secondary">Send</button></div>
-            <p role="alert" class="error" hidden></p>
-          </form>
-          <button class="button primary" id="download">Save as PDF</button>
-        </div>
-        <button class="button secondary" data-close>Close</button>
+        <button class="button primary" id="download">Save as PDF</button>
+        <button class="button secondary" id="close-report" type="button" data-close>Close</button>
       </div>
     </div>
   </dialog>

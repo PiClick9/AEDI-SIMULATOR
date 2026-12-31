@@ -83,6 +83,7 @@ async function init() {
     text("#ready-title", "Your report is on its way");
     text("#confirmation span", "We sent your one-page PDF to");
     $("#download").hidden = true;
+    $("#close-report").classList.replace("secondary", "primary");
   } else if (capabilities.pdf) {
     text("#download", "Download PDF");
   }
@@ -284,11 +285,8 @@ $("#another").onclick = () => {
   clearArticles();
   website.value = "";
   $("#report-form").reset();
-  $("#resend").reset();
-  report = null;
   text("#confirmation strong", "");
   showError($("#report-form .error"));
-  showError($("#resend .error"));
   if (reportURL) URL.revokeObjectURL(reportURL);
   reportURL = null;
   $("#print-sheet").replaceChildren();
@@ -458,7 +456,6 @@ async function emailReport(data, signal) {
   if (typeof result?.message_id !== "string" || !result.message_id.trim()) throw new Error(deliveryUnknown);
 }
 
-let report;
 async function prepareReport(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -475,9 +472,7 @@ async function prepareReport(event) {
     showError(alert, "Enter a valid email address.");
     return;
   }
-  // Keep the original estimate on resend, but never include a previous recipient's address.
-  const data = form.id === "resend" ? {...report, email: details.email} :
-    {...details, domain: publisher.hostname, inventory, values: {...values}};
+  const data = {...details, domain: publisher.hostname, inventory, values: {...values}};
   showError(alert);
   const caption = button.textContent;
   const controller = new AbortController();
@@ -503,12 +498,9 @@ async function prepareReport(event) {
     } else {
       printSheet(details);
     }
-    report = data;
     text("#confirmation strong", capabilities.mail ? data.email : data.name);
-    showError($("#resend .error"));
-    $("#resend").reset();
-    if (form.id === "report-form" && $("#report").open) {
-      $("#report").close();
+    if (dialog.open) {
+      dialog.close();
       openDialog("ready");
     }
   } catch (error) {
@@ -523,7 +515,6 @@ async function prepareReport(event) {
   }
 }
 $("#report-form").onsubmit = prepareReport;
-$("#resend").onsubmit = prepareReport;
 $("#download").onclick = () => {
   if (!reportURL) {
     window.print();

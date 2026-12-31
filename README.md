@@ -12,7 +12,7 @@
 
 ## 보고서 이메일
 
-- **Generate revenue report**에서 이름, 업무 이메일, 회사명을 입력합니다. **Email my report**를 누르면 현재 수익 계산값을 담은 A4 한 페이지 PDF를 생성하고 [이메일 API](https://scan-api.aedi.ai/docs#/default/send_email_api_emails_post)에 발송을 요청합니다. **Send to another email**에서 다른 주소로 보낼 때는 수익 계산값을 유지하고 PDF의 수신 주소를 교체합니다.
+- **Generate revenue report**에서 이름, 업무 이메일, 회사명을 입력합니다. **Email my report**를 누르면 현재 수익 계산값을 담은 A4 한 페이지 PDF를 생성하고 [이메일 API](https://scan-api.aedi.ai/docs#/default/send_email_api_emails_post)에 발송을 요청합니다. 완료 창에서 수신 주소를 확인하고 **Close**를 누르면 결과 화면으로 돌아갑니다.
 - GitHub Pages에서는 브라우저가 `POST https://scan-api.aedi.ai/api/emails`로 `multipart/form-data`를 전송합니다. 필드는 `full_name`, `business_email`, `company`, `pdf`이며 첨부 한도는 7MB입니다. PDF 생성 모듈과 [pdf-lib 1.17.1](https://github.com/Hopding/pdf-lib) 배포본은 첫 발송 시 사이트에서 불러옵니다. 라이선스는 `assets/pdf-lib-LICENSE.txt`에 있습니다.
 - API가 성공 상태와 `message_id`를 반환한 경우에만 완료 창을 표시합니다. 발송 여부를 확인할 수 없으면 받은편지함을 확인한 뒤 재시도하세요. 자동 재전송은 하지 않습니다.
 - 로컬 Python 서버에서는 같은 출처의 `POST /api/emails`가 입력값을 받아 ReportLab으로 직접 PDF를 생성하고 같은 API로 전송합니다. ReportLab이 없거나 파일을 직접 열었을 때는 브라우저 인쇄로 PDF를 저장합니다.
