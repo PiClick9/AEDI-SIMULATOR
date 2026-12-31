@@ -10,7 +10,8 @@ const video = $(".ct-video");
 const website = $("#website");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const pagesDemo = document.documentElement.hasAttribute("data-demo");
-const publisherEndpoint = pagesDemo ? "https://scan-api.aedi.ai/api/publishers" : "./api/publishers";
+const apiBase = pagesDemo ? "https://scan-api.aedi.ai/api/" : "./api/";
+const publisherEndpoint = apiBase + "publishers";
 const exampleHost = "nytimes.com";
 const defaultMonthlyViews = 5_000_000;
 const previewPanes = $$("#article-preview .preview-pane");
@@ -19,7 +20,7 @@ let currentArticle = 0;
 let atImage = false;
 let manualPause = motion.matches;
 let task, inventory, publisher, reportURL;
-let capabilities = {scan: false, pdf: false, mail: false};
+let capabilities = {scan: false, pdf: false, mail: pagesDemo, emailApi: pagesDemo};
 
 function updatePreview() {
   if (manualPause || $("#home").hidden || document.hidden || $("dialog[open]")) {
@@ -48,9 +49,12 @@ function openDialog(id) {
 for (const button of $$("[data-open]")) button.onclick = () => openDialog(button.dataset.open);
 for (const button of $$("[data-close]")) button.onclick = () => button.closest("dialog").close();
 for (const dialog of $$("dialog")) {
+  dialog.addEventListener("cancel", event => {
+    if (dialog.getAttribute("aria-busy") === "true") event.preventDefault();
+  });
   dialog.addEventListener("close", updatePreview);
   dialog.onclick = event => {
-    if (event.target !== dialog) return;
+    if (event.target !== dialog || dialog.getAttribute("aria-busy") === "true") return;
     const box = dialog.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
   };
@@ -67,11 +71,12 @@ function showError(element, message = "") {
   element.textContent = message;
 }
 async function init() {
-  if (pagesDemo || !/^https?:$/.test(location.protocol)) return;
-  try {
-    const response = await fetch("./api/config", {cache: "no-store"});
-    if (response.ok) capabilities = await response.json();
-  } catch { /* The static preview still supports the example and print dialog. */ }
+  if (!pagesDemo && /^https?:$/.test(location.protocol)) {
+    try {
+      const response = await fetch("./api/config", {cache: "no-store"});
+      if (response.ok) capabilities = await response.json();
+    } catch { /* The static preview still supports the example and print dialog. */ }
+  }
   if (capabilities.mail) {
     $$(".mail-only").forEach(el => { el.hidden = false; });
     text("#create-report", "Email my report");
@@ -280,7 +285,12 @@ $("#another").onclick = () => {
   website.value = "";
   $("#report-form").reset();
   $("#resend").reset();
+  report = null;
+  text("#confirmation strong", "");
+  showError($("#report-form .error"));
+  showError($("#resend .error"));
   if (reportURL) URL.revokeObjectURL(reportURL);
+  reportURL = null;
   $("#print-sheet").replaceChildren();
   screen("home");
 };
@@ -305,8 +315,7 @@ function configureMonthlyViews(rows) {
   views.range.max = views.max;
   views.scale.textContent = views.max.toLocaleString("en-US", {notation: "compact"});
 }
-function calculate() {
-  const {cpm, views, eligible, fill} = values;
+function calculate({cpm, views, eligible, fill} = values) {
   const filled = views * eligible * fill / 10000;
   const monthly = filled * cpm / 1000;
   return {filled, monthly, annual: monthly * 12};
@@ -412,42 +421,105 @@ function printSheet(contact) {
   }
   add("small", "Illustrative estimate based on the assumptions above. Annual scenarios use 70%, 100%, and 130% of the base rate. This is not a forecast or a guaranteed return.");
 }
+const emailErrors = {
+  400: "Check the email address and report details, then try again.",
+  413: "The report exceeds the 7 MB email attachment limit.",
+  422: "Check your name, company and email address.",
+  429: "Too many requests. Please wait before sending again.",
+  502: "The email service could not send the report. Please try again later."
+};
+const deliveryUnknown = "Delivery could not be confirmed. Check your inbox before trying again.";
+
+async function emailReport(data, signal) {
+  const options = {method: "POST", signal, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"};
+  if (pagesDemo) {
+    let pdf;
+    try {
+      const {createReportPdf} = await import("./assets/revenue-report.js");
+      pdf = await createReportPdf(data, calculate(data.values));
+    } catch {
+      throw new Error("Could not prepare the PDF. Reload the page and try again.");
+    }
+    if (pdf.size > 7 * 1024 * 1024) throw new Error(emailErrors[413]);
+    const body = new FormData();
+    body.append("full_name", data.name);
+    body.append("business_email", data.email);
+    body.append("company", data.company);
+    body.append("pdf", pdf, "AEDI-A-revenue-report.pdf");
+    options.body = body;
+  } else {
+    // The local server generates its own attachment and forwards it to the same API.
+    options.headers = {"Content-Type": "application/json"};
+    options.body = JSON.stringify(data);
+  }
+  const response = await fetch(apiBase + "emails", options);
+  if (!response.ok) throw new Error(emailErrors[response.status] || deliveryUnknown);
+  const result = await response.json().catch(() => null);
+  if (typeof result?.message_id !== "string" || !result.message_id.trim()) throw new Error(deliveryUnknown);
+}
+
 let report;
 async function prepareReport(event) {
   event.preventDefault();
   const form = event.currentTarget;
+  const dialog = form.closest("dialog");
+  if (dialog.getAttribute("aria-busy") === "true") return;
   const button = form.querySelector("button");
   const alert = form.querySelector(".error");
-  const details = Object.fromEntries(new FormData(form));
-  const data = form.id === "resend" ? {...report, email: details.email} :
-    {...details, domain: publisher.hostname, inventory, values: {...values}};
-  if (Object.values(details).some(value => !value.trim())) {
+  const details = Object.fromEntries(Array.from(new FormData(form), ([name, value]) => [name, value.trim()]));
+  if (Object.values(details).some(value => !value)) {
     showError(alert, "Please complete all fields.");
     return;
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) {
+    showError(alert, "Enter a valid email address.");
+    return;
+  }
+  // Keep the original estimate on resend, but never include a previous recipient's address.
+  const data = form.id === "resend" ? {...report, email: details.email} :
+    {...details, domain: publisher.hostname, inventory, values: {...values}};
   showError(alert);
-  button.disabled = true;
+  const caption = button.textContent;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  dialog.setAttribute("aria-busy", "true");
+  dialog.querySelectorAll("button, input").forEach(el => { el.disabled = true; });
+  button.textContent = capabilities.mail ? "Sending…" : "Preparing…";
   try {
-    if (capabilities.pdf) {
-      const response = await request("report", data);
+    if (capabilities.emailApi) {
+      // The timeout must also release the dialog if the lazy PDF module fails to load.
+      await Promise.race([
+        emailReport(data, controller.signal),
+        new Promise((_, reject) => controller.signal.addEventListener("abort", () => reject(new Error(deliveryUnknown)), {once: true}))
+      ]);
+    } else if (capabilities.pdf) {
+      const response = await request("report", data, controller.signal);
       if (!capabilities.mail) {
         if (reportURL) URL.revokeObjectURL(reportURL);
         reportURL = URL.createObjectURL(await response.blob());
+      } else if (!(await response.json()).sent) {
+        throw new Error(deliveryUnknown);
       }
     } else {
       printSheet(details);
     }
     report = data;
     text("#confirmation strong", capabilities.mail ? data.email : data.name);
+    showError($("#resend .error"));
+    $("#resend").reset();
     if (form.id === "report-form" && $("#report").open) {
       $("#report").close();
       openDialog("ready");
     }
-    $("#resend").reset();
   } catch (error) {
-    showError(alert, error.message);
+    const uncertain = capabilities.mail && (controller.signal.aborted || error instanceof TypeError);
+    showError(alert, uncertain ? deliveryUnknown : error.message);
+    alert.scrollIntoView({block: "nearest"});
   } finally {
-    button.disabled = false;
+    clearTimeout(timer);
+    dialog.removeAttribute("aria-busy");
+    dialog.querySelectorAll("button, input").forEach(el => { el.disabled = false; });
+    button.textContent = caption;
   }
 }
 $("#report-form").onsubmit = prepareReport;

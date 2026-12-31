@@ -8,6 +8,7 @@ import re
 import socket
 import sys
 import time
+import uuid
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -142,6 +143,40 @@ def publisher_articles(host):
         connection.close()
 
 
+def email_report(data, pdf):
+    """Send only a locally generated report, never an arbitrary file or URL."""
+    if len(pdf) > 7 * 1024 * 1024:
+        return 413, {}
+    if not pdf.startswith(b"%PDF-"):
+        return 400, {}
+    boundary = uuid.uuid4().hex
+    body = bytearray()
+    for field, key in (("full_name", "name"), ("business_email", "email"), ("company", "company")):
+        body.extend((f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"\r\n\r\n'
+                     f'{data[key]}\r\n').encode("utf-8"))
+    body.extend((f'--{boundary}\r\nContent-Disposition: form-data; name="pdf"; '
+                 'filename="AEDI-A-revenue-report.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode("ascii"))
+    body.extend(pdf)
+    body.extend(f"\r\n--{boundary}--\r\n".encode("ascii"))
+    connection = http.client.HTTPSConnection("scan-api.aedi.ai", timeout=18)
+    try:
+        connection.request("POST", "/api/emails", body, {
+            "Content-Type": f"multipart/form-data; boundary={boundary}", "Accept": "application/json"
+        })
+        response = connection.getresponse()
+        if response.status != 200:
+            return (response.status if 400 <= response.status <= 599 else 502), {}
+        result = json.loads(response.read(8192))
+        message_id = result.get("message_id") if isinstance(result, dict) else None
+        if not isinstance(message_id, str) or not message_id.strip():
+            return 504, {}
+        return 200, {"message_id": message_id}
+    except (OSError, http.client.HTTPException, ValueError):
+        return 504, {}
+    finally:
+        connection.close()
+
+
 class Handler(BaseHTTPRequestHandler):
     def headers_for(self, status, size, mime):
         self.send_response(status)
@@ -169,7 +204,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.partition("?")[0]
         if path == "/api/config":
             return self.reply({"scan": True, "pdf": bool(make_report),
-                               "mail": bool(make_report and mail_enabled())})
+                               "mail": bool(make_report),
+                               "emailApi": bool(make_report and not mail_enabled())})
         if path == "/api/publishers":
             if not SLOTS.acquire(blocking=False):
                 return self.reply({"error": "Please try again in a moment."}, 429)
@@ -232,6 +268,11 @@ class Handler(BaseHTTPRequestHandler):
                 raise TypeError()
             if self.path == "/api/scan":
                 return self.reply(page_inventory(data["url"]))
+            if self.path == "/api/emails" and make_report:
+                if not origin:
+                    return self.reply({"error": "Missing origin."}, 403)
+                status, result = email_report(data, make_report(data))
+                return self.reply(result, status)
             if self.path == "/api/report" and make_report:
                 pdf = make_report(data)
                 if mail_enabled():

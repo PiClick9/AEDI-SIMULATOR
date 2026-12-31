@@ -6,9 +6,16 @@
 
 ## GitHub Pages
 
-매체 주소를 입력하거나 **Try an example website**로 nytimes.com을 조회합니다. **View articles**를 누르면 왼쪽에 **AI Edge**, 오른쪽에 **AI Secret Box**가 나란히 표시됩니다. 화살표를 누르면 두 칸의 기사가 함께 바뀝니다. **Jump to image**로 두 칸의 대표 이미지로 이동할 수 있습니다. 보고서에 입력한 정보는 브라우저 안에서만 사용되며 인쇄 창에서 PDF로 저장할 수 있습니다.
+매체 주소를 입력하거나 **Try an example website**로 nytimes.com을 조회합니다. **View articles**를 누르면 왼쪽에 **AI Edge**, 오른쪽에 **AI Secret Box**가 나란히 표시됩니다. 화살표를 누르면 두 칸의 기사가 함께 바뀝니다. **Jump to image**로 두 칸의 대표 이미지로 이동할 수 있습니다.
 
-`main`에 푸시하면 GitHub Actions가 HTML, CSS, JavaScript, 정적 리소스만 GitHub Pages에 배포합니다. 저장된 기사 조회는 GitHub Pages에서 직접 동작합니다. 실시간 HTML 분석, 서버 PDF 생성, 이메일 발송에는 별도 Python 서버가 필요합니다.
+`main`에 푸시하면 GitHub Actions가 HTML, CSS, JavaScript, 정적 리소스만 GitHub Pages에 배포합니다. 기사 조회와 보고서 이메일 발송은 GitHub Pages에서 동작합니다. 미등록 매체의 실시간 HTML 분석에는 별도 Python 서버가 필요합니다.
+
+## 보고서 이메일
+
+- **Generate revenue report**에서 이름, 업무 이메일, 회사명을 입력합니다. **Email my report**를 누르면 현재 수익 계산값을 담은 A4 한 페이지 PDF를 생성하고 [이메일 API](https://scan-api.aedi.ai/docs#/default/send_email_api_emails_post)에 발송을 요청합니다. **Send to another email**에서 다른 주소로 보낼 때는 수익 계산값을 유지하고 PDF의 수신 주소를 교체합니다.
+- GitHub Pages에서는 브라우저가 `POST https://scan-api.aedi.ai/api/emails`로 `multipart/form-data`를 전송합니다. 필드는 `full_name`, `business_email`, `company`, `pdf`이며 첨부 한도는 7MB입니다. PDF 생성 모듈과 [pdf-lib 1.17.1](https://github.com/Hopding/pdf-lib) 배포본은 첫 발송 시 사이트에서 불러옵니다. 라이선스는 `assets/pdf-lib-LICENSE.txt`에 있습니다.
+- API가 성공 상태와 `message_id`를 반환한 경우에만 완료 창을 표시합니다. 발송 여부를 확인할 수 없으면 받은편지함을 확인한 뒤 재시도하세요. 자동 재전송은 하지 않습니다.
+- 로컬 Python 서버에서는 같은 출처의 `POST /api/emails`가 입력값을 받아 ReportLab으로 직접 PDF를 생성하고 같은 API로 전송합니다. ReportLab이 없거나 파일을 직접 열었을 때는 브라우저 인쇄로 PDF를 저장합니다.
 
 ## 매체 기사 API
 
@@ -31,7 +38,7 @@
 - 첫 화면의 휴대폰은 [AISUM](https://aisum.com/ko)의 원본 영상을 무음으로 반복합니다. 탭하면 정지하거나 재생합니다.
 - 로컬 서버에서는 저장된 기사가 없을 때 입력한 공개 URL 한 곳의 정적 HTML을 읽고 고정 광고 예시를 보여줍니다. 스크립트 실행이나 로그인은 지원하지 않습니다. 중복과 숨김 이미지, 2픽셀 이하 이미지를 제외합니다. 크기가 명시된 경우 가로 300 또는 세로 160픽셀 미만인 이미지와 로고·아이콘 등은 적합 후보에서 제외합니다. 이미지 수는 실제 광고 적합성의 근사치입니다.
 - 월 노출 수는 월 조회 수 × 적합 조회 비율 × 광고 채움률입니다. 월 수익은 월 노출 수 × 순 CPM ÷ 1,000이며 연 수익은 월 수익 × 12입니다. **Reset assumptions**를 누르면 현재 매체의 월 조회 수와 기본값인 순 CPM $3.00, 적합 조회 비율 60%, 광고 채움률 70%로 돌아갑니다.
-- SMTP를 설정하지 않으면 PDF를 저장합니다. 메일 전달 테스트에는 `AEDI_SMTP_HOST`, `AEDI_SMTP_USER`, `AEDI_SMTP_PASSWORD`, `AEDI_SMTP_FROM`을 프로세스 환경 변수로 설정합니다. SSL 기본 포트는 465이며 `AEDI_SMTP_PORT`로 변경할 수 있습니다. 메일 설정 시 보고서 신청과 재발송 버튼이 실제 발송을 요청합니다. 테스트 서버는 인증 없는 HTTP 환경이므로 신뢰하는 기기에서 테스트 데이터만 사용하세요.
+- 로컬에서 기존 SMTP 발송을 사용하려면 `AEDI_SMTP_HOST`, `AEDI_SMTP_USER`, `AEDI_SMTP_PASSWORD`, `AEDI_SMTP_FROM`을 모두 설정합니다. 이 경우 기존 SMTP 경로로만 발송합니다. SSL 기본 포트는 465이며 `AEDI_SMTP_PORT`로 변경할 수 있습니다. 로컬 테스트 서버도 실제 메일을 보내므로 신뢰하는 기기와 테스트용 수신 주소를 사용하세요.
 
 ## 반응형 점검 기준
 

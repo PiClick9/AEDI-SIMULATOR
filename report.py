@@ -33,13 +33,13 @@ def value_of(obj, key, maximum):
 
 
 def make_report(data):
-    for key, limit in [("domain", 253), ("name", 70), ("company", 90), ("email", 160)]:
+    for key, limit in [("domain", 253), ("name", 100), ("company", 200), ("email", 254)]:
         field = data[key]
         if not isinstance(field, str) or not field.strip() or len(field) > limit or not field.isprintable():
             raise ValueError("Please check the fields in the report form.")
     if not re.fullmatch(r"[A-Za-z0-9.-]+", data["domain"]):
         raise ValueError("Enter a valid website.")
-    if not re.fullmatch(r"[A-Za-z0-9._+'%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", data["email"]):
+    if not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", data["email"]):
         raise ValueError("Enter a valid email address.")
     values = data["values"]
     cpm = value_of(values, "cpm", 20)
@@ -97,14 +97,14 @@ def make_report(data):
     label(40, 163, data["email"], 10, GRAY)
     rect(40, 185, width - 80, 124, "#081c83", 10)
     label(60, 213, "Potential incremental annual revenue", 12, "#c7dcff")
-    label(60, 259, money(annual), 34, "#ffffff", True)
-    label(60, 288, f"{money(monthly)} per month    /    {math.floor(impressions + 0.5):,} filled impressions", 11, "#ffffff")
+    label(60, 259, money(annual), 34, "#ffffff", True, maximum=width - 120)
+    label(60, 288, f"{money(monthly)} per month    /    {math.floor(impressions + 0.5):,} filled impressions", 11, "#ffffff", maximum=width - 120)
     label(40, 347, "Annual scenarios", 15, bold=True)
     for i, (name, rate) in enumerate([("Conservative", 0.7), ("Base scenario", 1), ("Upside", 1.3)]):
         x = 40 + i * 175
         rect(x, 362, 165, 68, LIGHT if i == 1 else "#f3f6fa", 6)
         label(x+12, 385, name, 10, GRAY)
-        label(x+12, 413, money(annual * rate), 16, BLUE if i == 1 else NAVY, True)
+        label(x+12, 413, money(annual * rate), 16, BLUE if i == 1 else NAVY, True, maximum=141)
     label(40, 471, "Monthly assumptions", 15, bold=True)
     for i, (name, value) in enumerate([("Net publisher CPM", "$" + f"{cpm:.2f}"),
                                          ("Monthly page views", f"{views:,}"),
