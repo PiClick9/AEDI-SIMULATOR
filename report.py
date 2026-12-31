@@ -53,7 +53,7 @@ def make_report(data):
             raise ValueError("Invalid article count.")
         section = "Publisher articles"
         label_text = "article" if articles == 1 else "articles"
-        summary = f"{articles:,} {label_text}    /    {articles * 2:,} ad previews    /    AI Secret Box and AI Edge"
+        summary = f"{articles:,} {label_text}    /    {articles * 2:,} previews    /    Original and AI Edge"
     else:
         count = value_of(inventory, "count", 1000000)
         matched = value_of(inventory, "eligible", count)

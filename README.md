@@ -6,7 +6,7 @@
 
 ## GitHub Pages
 
-매체 주소를 입력하거나 **Try an example website**로 nytimes.com을 조회합니다. **View articles**를 누르면 왼쪽에 **AI Edge**, 오른쪽에 **AI Secret Box**가 나란히 표시됩니다. 화살표를 누르면 두 칸의 기사가 함께 바뀝니다. **Jump to image**로 두 칸의 대표 이미지로 이동할 수 있습니다.
+매체 주소를 입력하거나 **Try an example website**로 nytimes.com을 조회합니다. **View articles**를 누르면 왼쪽에 **Original** 원본 기사, 오른쪽에 **AI Edge** 광고가 적용된 같은 기사가 나란히 표시됩니다. 화살표를 누르면 두 칸의 기사가 함께 바뀝니다. **Jump to image**로 두 칸의 대표 이미지로 이동할 수 있습니다.
 
 `main`에 푸시하면 GitHub Actions가 HTML, CSS, JavaScript, 정적 리소스만 GitHub Pages에 배포합니다. 기사 조회와 보고서 이메일 발송은 GitHub Pages에서 동작합니다. 미등록 매체의 실시간 HTML 분석에는 별도 Python 서버가 필요합니다.
 
@@ -21,9 +21,9 @@
 
 - [AEDI 매체 기사 조회](https://scan-api.aedi.ai/docs#/default/get_publisher_articles_api_publishers_get)에 `GET /api/publishers?pub=nytimes.com` 형식으로 요청합니다. 프로토콜, 앞의 `www.`, 경로, 쿼리, 해시를 제외한 도메인만 전달합니다. 특정 기사 주소를 입력해도 해당 매체의 저장된 기사 목록을 받습니다.
 - GitHub Pages에서는 브라우저가 직접 요청합니다. 로컬 서버에서는 같은 출처의 `/api/publishers`가 지정된 API로 요청을 중계합니다. 현재 문서에는 인증 키가 없습니다. 추후 고정 IP나 비밀 키가 필요하면 서버에서만 처리해야 합니다.
-- 각 기사의 `edge`와 `secret` URL만 사용합니다. 각 iframe에서는 팝업과 상위 창 이동을 차단합니다. 외부 AEDI SDK가 다른 도메인의 `top.location.href`를 읽으면 브라우저가 차단해 두 칸에 상품 없이 기사만 보일 수 있습니다. 이 경우 SDK에서 현재 프레임의 `window.location.href`로 대체하는 처리가 필요합니다.
+- 각 기사의 `original`과 `edge` URL만 사용합니다. 각 iframe에서는 팝업과 상위 창 이동을 차단합니다. 외부 AEDI SDK가 다른 도메인의 `top.location.href`를 읽으면 브라우저가 차단해 오른쪽 AI Edge에 상품 없이 기사만 보일 수 있습니다. 이 경우 SDK에서 현재 프레임의 `window.location.href`로 대체하는 처리가 필요합니다.
 - `monthly_page_view`는 매체 기준입니다. 여러 기사에 반복되어도 합산하지 않습니다. 첫 번째 유효한 정수를 사용하고 0도 유지합니다. 값이 없거나 `null`이면 5,000,000으로 시작합니다. 큰 매체의 조회수가 잘리지 않도록 슬라이더 상한을 늘립니다.
-- 등록된 매체의 기사 수는 기사 탐색 영역에서 확인할 수 있습니다. PDF에는 기사 수와 광고 미리보기 수가 포함됩니다. 공개 데모에서 미등록 매체나 API 오류가 발생하면 사유를 알리고, 사용자가 **Continue with sample data**를 누르면 예시 데이터로 전환합니다.
+- 등록된 매체의 기사 수는 기사 탐색 영역에서 확인할 수 있습니다. PDF에는 기사 수와 원본 및 AI Edge를 합친 전체 미리보기 수가 포함됩니다. 공개 데모에서 미등록 매체나 API 오류가 발생하면 사유를 알리고, 사용자가 **Continue with sample data**를 누르면 예시 데이터로 전환합니다.
 
 ## 로컬 실행
 

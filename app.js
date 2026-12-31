@@ -122,7 +122,7 @@ function readPublisher(raw) {
   return url;
 }
 
-// Only embed the two ad versions from the trusted publisher archive.
+// Only embed original and AI Edge pages from the trusted publisher archive.
 function validVersion(value) {
   if (typeof value !== "string") return false;
   try {
@@ -149,9 +149,9 @@ async function publisherArticles(host, signal) {
     if (!response.ok) throw new Error("The publisher service is unavailable. Please try again.");
     const raw = await response.json();
     if (!Array.isArray(raw)) throw new Error("The publisher service returned an unexpected response.");
-    const valid = raw.filter(row => row && validVersion(row.edge) && validVersion(row.secret));
+    const valid = raw.filter(row => row && validVersion(row.original) && validVersion(row.edge));
     if (raw.length && !valid.length) throw new Error("No complete article previews are available for this publisher.");
-    return [...new Map(valid.map(row => [row.edge, row])).values()];
+    return [...new Map(valid.map(row => [row.original, row])).values()];
   } catch (error) {
     if (controller.signal.aborted) throw new Error("The publisher lookup timed out. Please try again.");
     if (error instanceof TypeError || error instanceof SyntaxError) {
@@ -412,7 +412,7 @@ function printSheet(contact) {
   if (inventory.articles) {
     add("h2", "Publisher articles");
     const label = inventory.articles === 1 ? " article" : " articles";
-    add("p", number(inventory.articles) + label + "    ·    " + number(inventory.articles * 2) + " ad previews    ·    AI Secret Box and AI Edge");
+    add("p", number(inventory.articles) + label + "    ·    " + number(inventory.articles * 2) + " previews    ·    Original and AI Edge");
   } else {
     add("h2", inventory.sample ? "Sample image inventory" : "Image inventory");
     add("p", (inventory.sample ? "1 sample page" : "1 public page") + "    ·    " + inventory.count + " candidates    ·    " + inventory.eligible + " potentially eligible images");
@@ -433,7 +433,7 @@ async function emailReport(data, signal) {
   if (pagesDemo) {
     let pdf;
     try {
-      const {createReportPdf} = await import("./assets/revenue-report.js");
+      const {createReportPdf} = await import("./assets/revenue-report.js?v=7");
       pdf = await createReportPdf(data, calculate(data.values));
     } catch {
       throw new Error("Could not prepare the PDF. Reload the page and try again.");

@@ -89,8 +89,8 @@ export async function createReportPdf(data, {annual, monthly, filled}) {
   const {articles, sample} = data.inventory;
   label(40, 660, articles ? "Publisher articles" : "Sample preview", 15, navy, bold);
   const summary = articles
-    ? count(articles) + (articles === 1 ? " article" : " articles") + "    /    " + count(articles * 2) + " ad previews    /    AI Edge and AI Secret Box"
-    : (sample ? "Illustrative sample data" : "Sample ad placements") + "    /    AI Edge and AI Secret Box";
+    ? count(articles) + (articles === 1 ? " article" : " articles") + "    /    " + count(articles * 2) + " previews    /    Original and AI Edge"
+    : (sample ? "Illustrative sample data" : "Sample ad placements") + "    /    Original and AI Edge";
   label(40, 685, summary, 11, grey);
   rect(40, 734, contentWidth, 0.6, "#d8e1ed");
   label(40, 760, "The estimate uses the assumptions above. Annual scenarios use 70%, 100% and 130% of the base rate.", 10, grey);
